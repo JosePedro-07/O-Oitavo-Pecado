@@ -27,7 +27,11 @@ const toDbRow = (c) => ({
   torments: c.torments || "",
   scars: c.scars || "",
   notes: c.notes || "",
-  secret: c.secret || ""
+  secret: c.secret || "",
+  campaign_id: c.campaignId || "",
+  player_user: c.playerUser || "",
+  player_pass: c.playerPass || "",
+  intro_seen: Boolean(c.introSeen)
 });
 
 const fromDbRow = (r) => ({
@@ -56,7 +60,11 @@ const fromDbRow = (r) => ({
   torments: r.torments || "",
   scars: r.scars || "",
   notes: r.notes || "",
-  secret: r.secret || ""
+  secret: r.secret || "",
+  campaignId: r.campaign_id || "",
+  playerUser: r.player_user || "",
+  playerPass: r.player_pass || "",
+  introSeen: Boolean(r.intro_seen)
 });
 
 window.CLOUD_DB = {
@@ -64,7 +72,7 @@ window.CLOUD_DB = {
   client: null,
 
   async init(onRemoteUpdate) {
-    if (!SUPABASE_URL || !SUPABASE_ANON_KEY || SUPABASE_ANON_KEY.includes("COLE_AQUI")) {
+    if (!SUPABASE_URL || !SUPABASE_ANON_KEY || SUPABASE_ANON_KEY.includes("MANTENHA_SUA")) {
       return false;
     }
 
@@ -74,17 +82,24 @@ window.CLOUD_DB = {
       this.enabled = true;
 
       const fetchAll = async () => {
-        const { data, error } = await this.client.from("exorcistas").select("*").order("name");
-        if (!error && data && onRemoteUpdate) onRemoteUpdate(data.map(fromDbRow));
+        const [{ data: chars }, { data: camps }] = await Promise.all([
+          this.client.from("exorcistas").select("*").order("name"),
+          this.client.from("campanhas").select("*").order("name")
+        ]);
+        if (onRemoteUpdate) {
+          onRemoteUpdate({
+            chars: (chars || []).map(fromDbRow),
+            campaigns: camps || []
+          });
+        }
       };
 
       await fetchAll();
 
       this.client
-        .channel("exorcistas-live")
-        .on("postgres_changes", { event: "*", schema: "public", table: "exorcistas" }, () => {
-          fetchAll();
-        })
+        .channel("vigilia-live")
+        .on("postgres_changes", { event: "*", schema: "public", table: "exorcistas" }, fetchAll)
+        .on("postgres_changes", { event: "*", schema: "public", table: "campanhas" }, fetchAll)
         .subscribe();
 
       return true;
@@ -96,11 +111,25 @@ window.CLOUD_DB = {
 
   async saveChar(char) {
     if (!this.enabled) return;
-    await this.client.from("exorcistas").upsert(toDbRow(char));
+    const { error } = await this.client.from("exorcistas").upsert(toDbRow(char));
+    if (error) console.error("Erro ao salvar ficha:", error);
   },
 
   async removeChar(id) {
     if (!this.enabled) return;
-    await this.client.from("exorcistas").delete().eq("id", id);
+    const { error } = await this.client.from("exorcistas").delete().eq("id", id);
+    if (error) console.error("Erro ao excluir ficha:", error);
+  },
+
+  async saveCampaign(camp) {
+    if (!this.enabled) return;
+    const { error } = await this.client.from("campanhas").upsert(camp);
+    if (error) console.error("Erro ao salvar campanha:", error);
+  },
+
+  async removeCampaign(id) {
+    if (!this.enabled) return;
+    const { error } = await this.client.from("campanhas").delete().eq("id", id);
+    if (error) console.error("Erro ao excluir campanha:", error);
   }
 };

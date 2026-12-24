@@ -657,3 +657,142 @@ html, body {
   .attributes-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
   .skills-list { grid-template-columns: 1fr; }
 }
+
+/* LOGIN */
+.login-screen {
+  position: fixed;
+  inset: 0;
+  z-index: 200;
+  display: grid;
+  place-items: center;
+  padding: 1rem;
+  background: radial-gradient(circle at center, #1c161f 0%, #050507 70%);
+}
+.login-screen.hidden { display: none; }
+.login-card {
+  width: min(410px, 100%);
+  background: linear-gradient(180deg, rgba(22, 20, 28, 0.96), rgba(10, 10, 13, 0.98));
+  border: 1px solid var(--border-strong);
+  padding: 2.2rem 2rem;
+  text-align: center;
+  box-shadow: 0 28px 80px rgba(0, 0, 0, 0.8);
+}
+.login-sigil { margin: 0 auto 1.2rem; width: 48px; height: 48px; font-size: 1.5rem; }
+.login-card h2 { font-family: var(--font-display); font-size: 1.85rem; color: var(--gold-soft); margin: 0.35rem 0; }
+.login-sub { font-size: 0.86rem; color: var(--muted); margin-bottom: 1.4rem; }
+.login-form { display: flex; flex-direction: column; gap: 0.85rem; text-align: left; }
+.btn-full { width: 100%; padding: 0.72rem; margin-top: 0.35rem; }
+.login-error { color: #ff8e8e; font-size: 0.78rem; min-height: 1rem; }
+.login-hint { margin-top: 1.2rem; font-size: 0.72rem; color: var(--muted); }
+.login-hint code { color: var(--gold-soft); font-family: var(--font-mono); }
+
+/* ROLE & ACCESS */
+.role-badge {
+  font-family: var(--font-display);
+  font-size: 0.66rem;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  padding: 0.3rem 0.6rem;
+  border: 1px solid var(--gold);
+  color: var(--gold-soft);
+  background: rgba(212, 175, 55, 0.08);
+}
+body.is-player .master-only { display: none !important; }
+.master-access-bar {
+  background: rgba(212, 175, 55, 0.05);
+  border: 1px dashed rgba(212, 175, 55, 0.28);
+  padding: 0.6rem;
+  border-radius: 2px;
+}
+.checkbox-inline { justify-content: flex-end; font-size: 0.74rem; color: var(--muted); }
+.checkbox-inline input { accent-color: var(--gold); margin-right: 0.35rem; }
+.secret-label { color: #e08282 !important; }
+
+/* CAMPAIGN BAR */
+.campaign-bar {
+  display: grid;
+  grid-template-columns: 1fr auto 220px;
+  gap: 0.5rem;
+  margin-bottom: 1rem;
+  padding-bottom: 0.9rem;
+  border-bottom: 1px solid var(--border);
+}
+
+/* ATTRIBUTE ROLL BUTTON */
+.attr-roll-btn {
+  margin-top: 0.4rem;
+  width: 100%;
+  cursor: pointer;
+  background: rgba(212, 175, 55, 0.1);
+  border: 1px solid rgba(212, 175, 55, 0.35);
+  color: var(--gold-soft);
+  font-family: var(--font-mono);
+  font-size: 0.68rem;
+  padding: 0.22rem 0.35rem;
+  transition: all 0.2s ease;
+}
+.attr-roll-btn:hover { background: var(--gold); color: #090804; }
+
+/* COMBO DICE */
+.combo-dice-row {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 0.4rem;
+}
+.combo-dice-row label {
+  display: flex;
+  flex-direction: column;
+  gap: 0.2rem;
+  font-family: var(--font-mono);
+  font-size: 0.68rem;
+  color: var(--gold);
+  text-align: center;
+}
+.combo-dice-row input {
+  width: 100%;
+  text-align: center;
+  background: rgba(0, 0, 0, 0.45);
+  border: 1px solid var(--border);
+  color: var(--text);
+  padding: 0.4rem 0.2rem;
+  font-family: var(--font-mono);
+}
+
+/* ENHANCED DICE & REVEAL ANIMATIONS */
+.dice-result-row { display: flex; align-items: center; gap: 0.85rem; margin: 0.35rem 0; }
+.dice-icon { font-size: 2rem; color: var(--gold); }
+.dice-toast.rolling .dice-icon { animation: diceSpin 0.45s cubic-bezier(0.22, 1, 0.36, 1); }
+@keyframes diceSpin {
+  0% { transform: rotate(0deg) scale(0.7); }
+  60% { transform: rotate(220deg) scale(1.22); }
+  100% { transform: rotate(360deg) scale(1); }
+}
+
+.reveal-lines {
+  position: absolute;
+  inset: 28px;
+  border: 1px solid rgba(212, 175, 55, 0.28);
+  pointer-events: none;
+  opacity: 0;
+  transform: scale(1.06);
+  transition: all 0.9s ease;
+}
+.reveal-modal.open .reveal-lines { opacity: 1; transform: scale(1); }
+.reveal-glow {
+  position: absolute;
+  width: 420px; height: 420px;
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(212, 175, 55, 0.22), transparent 68%);
+  pointer-events: none;
+  animation: glowPulse 3.5s infinite ease-in-out;
+}
+@keyframes glowPulse {
+  0%, 100% { transform: scale(0.95); opacity: 0.65; }
+  50% { transform: scale(1.12); opacity: 1; }
+}
+.reveal-start-btn { margin-top: 1.6rem; padding: 0.72rem 1.8rem; }
+
+@media (max-width: 720px) {
+  .combo-dice-row { grid-template-columns: repeat(4, 1fr); }
+  .campaign-bar { grid-template-columns: 1fr; }
+}
