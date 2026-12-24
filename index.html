@@ -1,0 +1,337 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>O Oitavo Pecado — Vigília de São Cipriano</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@400;600;700;900&family=Cormorant+Garamond:ital,wght@0,400;0,600;1,400&family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div class="grain-overlay" aria-hidden="true"></div>
+  <div class="vignette-overlay" aria-hidden="true"></div>
+
+  <!-- HEADER -->
+  <header class="topbar">
+    <div class="brand">
+      <div class="sigil-mark" title="Cruz de oito pontas da Vigília">✦</div>
+      <div>
+        <span class="brand-kicker">Vigília de São Cipriano · Nova York, 1929</span>
+        <h1>O Oitavo Pecado</h1>
+      </div>
+    </div>
+
+    <div class="topbar-actions">
+      <span id="syncStatus" class="sync-badge offline" title="Status do banco de dados">
+        <span class="dot"></span> Local
+      </span>
+
+      <select id="characterSelect" class="deco-select" aria-label="Selecionar exorcista"></select>
+      <button id="btnNewChar" class="btn btn-ghost" title="Criar novo exorcista">+ Novo</button>
+      <button id="btnMasterPanel" class="btn btn-ghost">Painel do Mestre</button>
+      <button id="btnReveal" class="btn btn-gold">Revelar Exorcista</button>
+    </div>
+  </header>
+
+  <!-- MAIN WORKSPACE -->
+  <main class="container">
+    <!-- HERO / IDENTITY -->
+    <section class="card hero-grid">
+      <div class="token-column">
+        <div id="tokenFrame" class="token-frame">
+          <div class="token-ring-outer"></div>
+          <img id="tokenPreview" src="" alt="Token do exorcista" />
+          <div id="tokenPlaceholder" class="token-placeholder">
+            <span>SEM TOKEN</span>
+            <small>Envie uma imagem</small>
+          </div>
+          <div class="token-status-glow"></div>
+        </div>
+
+        <label class="btn btn-ghost btn-sm upload-btn">
+          Carregar Token
+          <input id="tokenUpload" type="file" accept="image/*" hidden />
+        </label>
+        <input id="tokenUrl" type="url" class="deco-input input-sm" placeholder="...ou cole URL da imagem" />
+      </div>
+
+      <div class="identity-column">
+        <div class="identity-row">
+          <div class="field span-2">
+            <label for="charName">Nome do Exorcista</label>
+            <input id="charName" type="text" class="deco-input input-title" placeholder="Ex.: Arthur Bellini" />
+          </div>
+          <div class="field">
+            <label for="charPlayer">Jogador</label>
+            <input id="charPlayer" type="text" class="deco-input" placeholder="Nome" />
+          </div>
+        </div>
+
+        <div class="identity-row">
+          <div class="field">
+            <label for="charOficio">Ofício</label>
+            <select id="charOficio" class="deco-select"></select>
+          </div>
+          <div class="field">
+            <label for="charGrau">Grau</label>
+            <input id="charGrau" type="number" min="0" max="8" class="deco-input" />
+          </div>
+          <div class="field">
+            <label for="charAge">Idade (1929)</label>
+            <input id="charAge" type="number" min="14" max="90" class="deco-input" />
+          </div>
+          <div class="field">
+            <label for="charOrigin">Origem (antes de 1921)</label>
+            <input id="charOrigin" type="text" class="deco-input" placeholder="Ex.: Engraxate" />
+          </div>
+        </div>
+
+        <div class="identity-row">
+          <div class="field span-2">
+            <label for="charOath">Juramento no Seminário</label>
+            <input id="charOath" type="text" class="deco-input input-italic" placeholder="A frase que você jurou diante da cruz de oito pontas..." />
+          </div>
+          <div class="field">
+            <label for="charAnchor">Âncora</label>
+            <input id="charAnchor" type="text" class="deco-input" placeholder="Pessoa, lugar ou objeto" />
+          </div>
+        </div>
+
+        <!-- VITALS -->
+        <div class="vitals-grid">
+          <div class="vital-box vital-hp">
+            <div class="vital-head">
+              <span>VIDA</span>
+              <span class="vital-nums"><input id="hpCur" type="number" min="0" /> / <strong id="hpMax">20</strong></span>
+            </div>
+            <div class="bar-track"><div id="hpBar" class="bar-fill"></div></div>
+            <div class="vital-controls">
+              <button data-vital="hp" data-delta="-5">-5</button>
+              <button data-vital="hp" data-delta="-1">-1</button>
+              <button data-vital="hp" data-delta="1">+1</button>
+              <button data-vital="hp" data-delta="5">+5</button>
+            </div>
+          </div>
+
+          <div class="vital-box vital-stamina">
+            <div class="vital-head">
+              <span>FÔLEGO</span>
+              <span class="vital-nums"><input id="stamCur" type="number" min="0" /> / <strong id="stamMax">5</strong></span>
+            </div>
+            <div class="bar-track"><div id="stamBar" class="bar-fill"></div></div>
+            <div class="vital-controls">
+              <button data-vital="stam" data-delta="-3">-3</button>
+              <button data-vital="stam" data-delta="-1">-1</button>
+              <button data-vital="stam" data-delta="1">+1</button>
+              <button data-vital="stam" data-delta="3">+3</button>
+            </div>
+          </div>
+
+          <div class="vital-box vital-san">
+            <div class="vital-head">
+              <span>SANIDADE</span>
+              <span class="vital-nums"><input id="sanCur" type="number" min="0" /> / <strong id="sanMax">20</strong></span>
+            </div>
+            <div class="bar-track"><div id="sanBar" class="bar-fill"></div></div>
+            <div class="vital-controls">
+              <button data-vital="san" data-delta="-5">-5</button>
+              <button data-vital="san" data-delta="-1">-1</button>
+              <button data-vital="san" data-delta="1">+1</button>
+              <button data-vital="san" data-delta="-max" title="Perder 1 de Sanidade máxima">−Máx</button>
+            </div>
+          </div>
+
+          <div class="derived-box">
+            <div class="derived-stat">
+              <span>DEFESA</span>
+              <strong id="defValue">11</strong>
+            </div>
+            <div class="derived-stat">
+              <span>PROTEÇÃO</span>
+              <input id="armorBonus" type="number" min="0" max="10" value="0" />
+            </div>
+            <div class="derived-stat">
+              <span>DESL.</span>
+              <strong>9m</strong>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- TABS -->
+    <nav class="tabs" role="tablist">
+      <button class="tab active" data-tab="atributos">Atributos & Perícias</button>
+      <button class="tab" data-tab="ressonancia">Ressonância</button>
+      <button class="tab" data-tab="ritos">Ritos & Ofício</button>
+      <button class="tab" data-tab="arsenal">Arsenal & Relíquias</button>
+      <button class="tab" data-tab="notas">Tormentos & Notas</button>
+    </nav>
+
+    <!-- TAB: ATRIBUTOS & PERÍCIAS -->
+    <section id="tab-atributos" class="tab-panel active">
+      <div class="panel-grid-2">
+        <div class="card">
+          <div class="card-head">
+            <h2>Atributos</h2>
+            <span class="muted">0 a 5 · Role d20 igual ao atributo e fique com o maior</span>
+          </div>
+          <div id="attributesGrid" class="attributes-grid"></div>
+
+          <div class="quick-dice">
+            <h3>Rolador Rápido</h3>
+            <div class="dice-controls">
+              <label>Dados <input id="quickDiceCount" type="number" min="0" max="8" value="2" /></label>
+              <label>Bônus <input id="quickDiceBonus" type="number" min="-10" max="30" value="0" /></label>
+              <label>Modo
+                <select id="quickDiceMode" class="deco-select">
+                  <option value="normal">Normal</option>
+                  <option value="adv">Vantagem (+1d20)</option>
+                  <option value="dis">Desvantagem (−1d20)</option>
+                </select>
+              </label>
+              <button id="btnQuickRoll" class="btn btn-gold">Rolar d20</button>
+            </div>
+            <button id="btnRollInit" class="btn btn-ghost btn-sm">Rolar Iniciativa (Reflexo)</button>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-head">
+            <h2>Perícias (23)</h2>
+            <span class="muted">Clique no dado para rolar automaticamente</span>
+          </div>
+          <div id="skillsList" class="skills-list"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB: RESSONÂNCIA -->
+    <section id="tab-ressonancia" class="tab-panel">
+      <div class="card">
+        <div class="card-head">
+          <h2>Ressonância dos Sete</h2>
+          <span class="muted">Nível 1 libera o Poder Menor · Nível 3 libera o Poder Maior e a Compulsão</span>
+        </div>
+        <div id="resonanceGrid" class="resonance-grid"></div>
+      </div>
+    </section>
+
+    <!-- TAB: RITOS & OFÍCIO -->
+    <section id="tab-ritos" class="tab-panel">
+      <div class="panel-grid-2">
+        <div class="card">
+          <div class="card-head">
+            <h2>Habilidades do Ofício</h2>
+            <span id="oficioLabel" class="muted"></span>
+          </div>
+          <div id="oficioAbilities" class="stack-list"></div>
+        </div>
+
+        <div class="card">
+          <div class="card-head">
+            <h2>Ritos da Vigília</h2>
+            <span class="muted">Marque os ritos conhecidos</span>
+          </div>
+          <div id="ritosList" class="stack-list"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB: ARSENAL -->
+    <section id="tab-arsenal" class="tab-panel">
+      <div class="card">
+        <div class="card-head">
+          <h2>Crédito da Vigília (Grau <span id="creditGrau">1</span>)</h2>
+          <span id="creditLimits" class="muted"></span>
+        </div>
+        <div class="panel-grid-2">
+          <div>
+            <h3>Armas</h3>
+            <div id="weaponsList" class="weapons-list"></div>
+            <button id="btnAddWeapon" class="btn btn-ghost btn-sm">+ Adicionar Arma</button>
+          </div>
+          <div>
+            <h3>Equipamento e Relíquias</h3>
+            <textarea id="charGear" class="deco-textarea" rows="10" placeholder="Cruz de oito pontas, 2 frascos de água benta, saco de sal grosso..."></textarea>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB: TORMENTOS & NOTAS -->
+    <section id="tab-notas" class="tab-panel">
+      <div class="panel-grid-2">
+        <div class="card">
+          <h2>Tormentos e Cicatrizes</h2>
+          <label class="field-label">Tormentos (temporários e duradouros)</label>
+          <textarea id="charTorments" class="deco-textarea" rows="4" placeholder="Anote os tormentos ativos..."></textarea>
+          <label class="field-label">Cicatrizes (toda vez que chegar a 0 de Vida)</label>
+          <textarea id="charScars" class="deco-textarea" rows="4" placeholder="Descreva as marcas permanentes..."></textarea>
+        </div>
+
+        <div class="card">
+          <h2>Notas, Pistas e Segredo</h2>
+          <label class="field-label">Notas e Pistas da Investigação</label>
+          <textarea id="charNotes" class="deco-textarea" rows="4" placeholder="Endereços, nomes, recortes de jornal..."></textarea>
+          <label class="field-label">Só para o Mestre (Desejo Secreto e Pior Dia)</label>
+          <textarea id="charSecret" class="deco-textarea secret-box" rows="4" placeholder="O que seu personagem mais deseja? Qual foi o pior dia da vida dele?"></textarea>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- DICE TOAST -->
+  <div id="diceToast" class="dice-toast" role="status" aria-live="polite">
+    <div class="dice-toast-head">
+      <span id="diceTitle">Teste</span>
+      <button id="btnCloseToast" aria-label="Fechar">×</button>
+    </div>
+    <div id="diceTotal" class="dice-total">20</div>
+    <div id="diceBreakdown" class="dice-breakdown"></div>
+  </div>
+
+  <!-- CINEMATIC REVEAL MODAL -->
+  <div id="revealModal" class="reveal-modal" aria-hidden="true">
+    <button id="btnCloseReveal" class="reveal-close" aria-label="Fechar revelação">×</button>
+    <div class="reveal-lines"></div>
+    <div class="reveal-content">
+      <p class="reveal-kicker">Vigília de São Cipriano · Arquivo Confidencial</p>
+      <div class="reveal-token-wrap">
+        <img id="revealToken" src="" alt="Token" />
+      </div>
+      <h2 id="revealName">Arthur Bellini</h2>
+      <div id="revealMeta" class="reveal-meta">Verbo · Grau 1 · Engraxate</div>
+      <blockquote id="revealOath"></blockquote>
+    </div>
+  </div>
+
+  <!-- MASTER PANEL MODAL -->
+  <div id="masterModal" class="modal-backdrop" aria-hidden="true">
+    <div class="modal-card">
+      <div class="modal-head">
+        <div>
+          <span class="brand-kicker">Acesso do Mestre</span>
+          <h2>Painel da Vigília</h2>
+        </div>
+        <button id="btnCloseMaster" class="btn btn-ghost">Fechar</button>
+      </div>
+      <div id="masterGrid" class="master-grid"></div>
+      <div class="master-actions">
+        <button id="btnExportJson" class="btn btn-ghost btn-sm">Exportar JSON</button>
+        <label class="btn btn-ghost btn-sm">
+          Importar JSON
+          <input id="importJsonInput" type="file" accept=".json" hidden />
+        </label>
+        <button id="btnDeleteChar" class="btn btn-danger btn-sm">Excluir Ficha Atual</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="data.js"></script>
+  <script type="module" src="firebase-config.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
