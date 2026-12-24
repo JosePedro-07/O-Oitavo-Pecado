@@ -115,7 +115,7 @@
             <article class="card hub-card" onclick="window.location.href='campanha.html?id=${encodeURIComponent(cp.id)}'">
               <span class="brand-kicker">Campanha</span>
               <h3>${cp.name}</h3>
-              <p class="muted">${myCharsCount}${myCharsCount === 1 ? "exorcista" : "exorcistas"}</p>
+              <p class="muted">${myCharsCount} ${myCharsCount === 1 ? "exorcista" : "exorcistas"}</p>
               <div class="hub-card-foot">
                 <span class="btn btn-gold btn-sm">Entrar na Sala →</span>
               </div>
@@ -126,16 +126,52 @@
 
       document.getElementById("btnLogout").onclick = () => window.CORE.logout();
 
-      document.getElementById("btnNewCamp").onclick = async () => {
+      const createCampaign = async () => {
         const input = document.getElementById("newCampName");
+        const btn = document.getElementById("btnNewCamp");
         const name = input.value.trim();
-        if (!name) return;
-        const camp = { id: `camp-${window.CORE.uid().slice(0, 8)}`, name, description: "" };
-        state.campaigns.push(camp);
-        input.value = "";
-        window.CORE.saveLocal(state.chars, state.campaigns);
-        if (window.CLOUD_DB?.enabled) await window.CLOUD_DB.saveCampaign(camp);
-        render();
+
+        if (!name) {
+          input.focus();
+          input.placeholder = "Digite um nome primeiro!";
+          return;
+        }
+
+        const camp = {
+          id: `camp-${window.CORE.uid().slice(0, 8)}`,
+          name,
+          description: ""
+        };
+
+        btn.disabled = true;
+        btn.textContent = "Criando...";
+
+        try {
+          state.campaigns.push(camp);
+          window.CORE.saveLocal(state.chars, state.campaigns);
+
+          if (window.CLOUD_DB?.enabled) {
+            await window.CLOUD_DB.saveCampaign(camp);
+          }
+
+          input.value = "";
+          input.placeholder = "Nome da nova campanha...";
+          render();
+        } catch (err) {
+          console.error("Erro ao criar campanha:", err);
+          alert("Erro ao salvar campanha no banco. Abra o F12 → Console para ver o detalhe.");
+        } finally {
+          btn.disabled = false;
+          btn.textContent = "+ Nova Campanha";
+        }
+      };
+
+      document.getElementById("btnNewCamp").onclick = createCampaign;
+      document.getElementById("newCampName").onkeydown = (e) => {
+        if (e.key === "Enter") {
+          e.preventDefault();
+          createCampaign();
+        }
       };
 
       const modal = document.getElementById("settingsModal");
