@@ -1,8 +1,0 @@
-rules_version = '2';
-service cloud.firestore {
-  match /databases/{database}/documents {
-    match /exorcistas/{charId} {
-      allow read, write: if true; // Para mesa privada com link. Depois dá pra restringir com Auth.
-    }
-  }
-}

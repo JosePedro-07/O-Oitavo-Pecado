@@ -424,7 +424,7 @@
       const badge = $("syncStatus");
       badge.classList.remove("offline");
       badge.classList.add("online");
-      badge.innerHTML = `<span class="dot"></span> Firebase Ao Vivo`;
+      badge.innerHTML = `<span class="dot"></span> Supabase Ao Vivo`;
     }
   });
 })();
