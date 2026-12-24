@@ -1,0 +1,367 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Criar Ficha — O Oitavo Pecado</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@400;600;700;900&family=Cormorant+Garamond:ital,wght@0,400;0,600;1,400&family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div class="grain-overlay" aria-hidden="true"></div>
+  <div class="vignette-overlay" aria-hidden="true"></div>
+
+  <header class="topbar">
+    <div class="brand">
+      <div class="sigil-mark">✦</div>
+      <div>
+        <span class="brand-kicker">Vigília de São Cipriano</span>
+        <h1>Criar Novo Exorcista</h1>
+      </div>
+    </div>
+    <div class="topbar-actions">
+      <a id="btnBackCamp" href="home.html" class="btn btn-ghost btn-sm">← Cancelar</a>
+    </div>
+  </header>
+
+  <main class="container wizard-container">
+    <div id="wizardSteps" class="wizard-steps"></div>
+
+    <div id="wizardBody" class="card wizard-card"></div>
+
+    <div class="wizard-nav">
+      <button id="btnPrev" class="btn btn-ghost">← Anterior</button>
+      <button id="btnNext" class="btn btn-gold">Próximo →</button>
+    </div>
+  </main>
+
+  <script src="data.js"></script>
+  <script type="module" src="supabase-config.js"></script>
+  <script src="core.js"></script>
+  <script>
+    (() => {
+      const session = window.CORE.requireAuth(true);
+      if (!session) return;
+
+      const campId = window.CORE.param("campanha") || "camp-default";
+      document.getElementById("btnBackCamp").href = `campanha.html?id=${encodeURIComponent(campId)}`;
+
+      const D = window.GAME_DATA;
+      const stepNames = [
+        "Identidade", "Ofício", "Atributos", "Perícias",
+        "Habilidades & Ritos", "Arsenal", "Juramento & Segredo", "Resumo"
+      ];
+      let step = 0;
+
+      const draft = {
+        id: window.CORE.uid(),
+        campaignId: campId,
+        name: "",
+        player: "",
+        playerUser: "",
+        playerPass: "",
+        age: 24,
+        grau: 1,
+        origin: "",
+        oficio: "Verbo",
+        attrs: { COR: 1, REF: 1, MEN: 1, PRE: 1, ALM: 1 },
+        skills: { Visão: 5, Teologia: 5 },
+        abilities: [],
+        ritos: ["Exorcismo Maior"],
+        weapons: [{ name: "Lâmina de São Cipriano", dmg: "1d6 + ALM", crit: "19", range: "Corpo a corpo" }],
+        gear: "Cruz de oito pontas\n2 frascos de água benta\nSaco de sal grosso",
+        oath: "",
+        anchor: "",
+        token: "",
+        torments: "",
+        scars: "",
+        notes: "",
+        secret: "",
+        resonance: { gula: 0, luxuria: 0, ira: 0, inveja: 0, preguica: 0, avareza: 0, soberba: 0 },
+        armor: 0,
+        sanLostMax: 0,
+        introSeen: false
+      };
+
+      const calcPointsLeft = () => {
+        const spent = Object.values(draft.attrs).reduce((a, b) => a + (Number(b) - 1), 0);
+        return 4 - spent;
+      };
+
+      const calcDerived = () => {
+        const o = D.oficios[draft.oficio];
+        const g = Math.max(0, Number(draft.grau) || 0);
+        const hpMax = o.hpBase + draft.attrs.COR + Math.max(0, g - 1) * o.hpPerGrau;
+        const stamMax = o.stamBase + draft.attrs.ALM + Math.max(0, g - 1) * o.stamPerGrau;
+        const sanMax = o.sanBase + draft.attrs.ALM * 3;
+        return { hpMax: g === 0 ? Math.ceil(hpMax / 2) : hpMax, stamMax, sanMax, def: 10 + draft.attrs.REF };
+      };
+
+      function renderSteps() {
+        document.getElementById("wizardSteps").innerHTML = stepNames.map((n, i) => `
+          <button class="wizard-step ${i === step ? "active" : i < step ? "done" : ""}" data-jump="${i}">
+            <span>${i + 1}</span> ${n}
+          </button>
+        `).join("");
+        document.querySelectorAll("[data-jump]").forEach((b) => {
+          b.onclick = () => { step = Number(b.dataset.jump); render(); };
+        });
+      }
+
+      function render() {
+        renderSteps();
+        const body = document.getElementById("wizardBody");
+        document.getElementById("btnPrev").disabled = step === 0;
+        document.getElementById("btnNext").textContent = step === stepNames.length - 1 ? "Finalizar & Salvar ✓" : "Próximo →";
+
+        if (step === 0) {
+          body.innerHTML = `
+            <h2>1. Identidade & Acesso do Jogador</h2>
+            <p class="muted" style="margin-bottom:1rem;">Defina quem é o exorcista e qual login/senha o jogador usará para entrar.</p>
+            <div class="identity-row" style="grid-template-columns:repeat(2,1fr);">
+              <div class="field"><label>Nome do Exorcista</label><input id="wName" class="deco-input" value="${draft.name}" placeholder="Ex.: Arthur Bellini" /></div>
+              <div class="field"><label>Nome do Jogador</label><input id="wPlayer" class="deco-input" value="${draft.player}" placeholder="Ex.: João" /></div>
+              <div class="field"><label>Login do Jogador</label><input id="wUser" class="deco-input" value="${draft.playerUser}" placeholder="Ex.: arthur" /></div>
+              <div class="field"><label>Senha / PIN</label><input id="wPass" class="deco-input" value="${draft.playerPass}" placeholder="Ex.: 1929" /></div>
+              <div class="field"><label>Idade em 1929</label><input id="wAge" type="number" class="deco-input" value="${draft.age}" /></div>
+              <div class="field"><label>Grau Inicial</label><input id="wGrau" type="number" min="0" max="8" class="deco-input" value="${draft.grau}" /></div>
+              <div class="field span-2"><label>Origem (antes de 1921)</label><input id="wOrigin" class="deco-input" value="${draft.origin}" placeholder="Ex.: Engraxate em Wall Street" /></div>
+            </div>
+          `;
+          ["wName:name", "wPlayer:player", "wUser:playerUser", "wPass:playerPass", "wOrigin:origin"].forEach((pair) => {
+            const [id, k] = pair.split(":");
+            document.getElementById(id).oninput = (e) => { draft[k] = e.target.value; };
+          });
+          document.getElementById("wAge").oninput = (e) => { draft.age = Number(e.target.value) || 24; };
+          document.getElementById("wGrau").oninput = (e) => { draft.grau = Number(e.target.value) || 0; };
+        }
+
+        if (step === 1) {
+          body.innerHTML = `
+            <h2>2. Escolha o Ofício</h2>
+            <p class="muted" style="margin-bottom:1rem;">Cada Ofício define Vida, Fôlego, Sanidade e habilidades exclusivas.</p>
+            <div class="oficio-grid">
+              ${Object.entries(D.oficios).map(([name, o]) => `
+                <button class="oficio-card ${draft.oficio === name ? "selected" : ""}" data-of="${name}">
+                  <h3>${name}</h3>
+                  <p>Vida: ${o.hpBase}+COR (+${o.hpPerGrau}/Grau)</p>
+                  <p>Fôlego: ${o.stamBase}+ALM (+${o.stamPerGrau}/Grau)</p>
+                  <p>Sanidade: ${o.sanBase}+ALM×3</p>
+                  <small>${o.abilities[0].name}</small>
+                </button>
+              `).join("")}
+            </div>
+          `;
+          document.querySelectorAll("[data-of]").forEach((el) => {
+            el.onclick = () => {
+              draft.oficio = el.dataset.of;
+              draft.abilities = [D.oficios[draft.oficio].abilities[0].name];
+              render();
+            };
+          });
+        }
+
+        if (step === 2) {
+          const left = calcPointsLeft();
+          body.innerHTML = `
+            <h2>3. Distribua os Atributos</h2>
+            <p class="muted" style="margin-bottom:1rem;">Todos começam em 1. Distribua 4 pontos (máximo 3 na criação). Baixar um para 0 dá +1 ponto. <strong style="color:var(--gold-soft)">Restantes: ${left}</strong></p>
+            <div class="attributes-grid">
+              ${D.attributes.map((a) => `
+                <div class="attr-box">
+                  <label>${a.label}</label>
+                  <input type="number" min="0" max="5" value="${draft.attrs[a.key]}" data-wa="${a.key}" />
+                  <small>${a.desc}</small>
+                </div>
+              `).join("")}
+            </div>
+          `;
+          document.querySelectorAll("[data-wa]").forEach((el) => {
+            el.onchange = () => {
+              draft.attrs[el.dataset.wa] = Math.max(0, Math.min(5, Number(el.value) || 0));
+              render();
+            };
+          });
+        }
+
+        if (step === 3) {
+          body.innerHTML = `
+            <h2>4. Perícias Treinadas</h2>
+            <p class="muted" style="margin-bottom:1rem;">Visão e Teologia já começam treinadas (+5) por causa do Seminário.</p>
+            <div class="skills-list" style="max-height:none;">
+              ${D.skills.map(([name, attr]) => {
+                const v = draft.skills[name] || 0;
+                return `
+                  <div class="skill-row">
+                    <div><span class="skill-name">${name}</span><span class="skill-attr">${attr}</span></div>
+                    <select data-ws="${name}">
+                      <option value="0" ${v === 0 ? "selected" : ""}>+0</option>
+                      <option value="5" ${v === 5 ? "selected" : ""}>+5 (Treinado)</option>
+                      <option value="10" ${v === 10 ? "selected" : ""}>+10 (Veterano)</option>
+                      <option value="15" ${v === 15 ? "selected" : ""}>+15 (Mestre)</option>
+                    </select>
+                  </div>
+                `;
+              }).join("")}
+            </div>
+          `;
+          document.querySelectorAll("[data-ws]").forEach((el) => {
+            el.onchange = () => { draft.skills[el.dataset.ws] = Number(el.value); };
+          });
+        }
+
+        if (step === 4) {
+          const ofAbs = D.oficios[draft.oficio].abilities;
+          if (!draft.abilities.length) draft.abilities = [ofAbs[0].name];
+          body.innerHTML = `
+            <h2>5. Habilidades (${draft.oficio}) & Ritos</h2>
+            <div class="panel-grid-2">
+              <div class="stack-list">
+                <h3>Habilidades</h3>
+                ${ofAbs.map((ab) => `
+                  <label class="check-item">
+                    <input type="checkbox" data-wab="${ab.name}" ${draft.abilities.includes(ab.name) ? "checked" : ""} />
+                    <div><strong>${ab.name}</strong><small>${ab.desc}</small></div>
+                  </label>
+                `).join("")}
+              </div>
+              <div class="stack-list">
+                <h3>Ritos</h3>
+                ${D.ritos.map((r) => `
+                  <label class="check-item">
+                    <input type="checkbox" data-wr="${r.name}" ${draft.ritos.includes(r.name) ? "checked" : ""} />
+                    <div><strong>${r.name}</strong><span class="circle-tag">${r.circle === 0 ? "Especial" : "C" + r.circle}</span><small>${r.desc}</small></div>
+                  </label>
+                `).join("")}
+              </div>
+            </div>
+          `;
+          document.querySelectorAll("[data-wab]").forEach((el) => {
+            el.onchange = () => {
+              const n = el.dataset.wab;
+              draft.abilities = el.checked ? [...new Set([...draft.abilities, n])] : draft.abilities.filter((x) => x !== n);
+            };
+          });
+          document.querySelectorAll("[data-wr]").forEach((el) => {
+            el.onchange = () => {
+              const n = el.dataset.wr;
+              draft.ritos = el.checked ? [...new Set([...draft.ritos, n])] : draft.ritos.filter((x) => x !== n);
+            };
+          });
+        }
+
+        if (step === 5) {
+          const g = Number(draft.grau) || 1;
+          const cKey = g >= 7 ? 7 : g >= 5 ? 5 : g >= 3 ? 3 : 1;
+          body.innerHTML = `
+            <h2>6. Arsenal & Relíquias</h2>
+            <p class="muted" style="margin-bottom:1rem;">Crédito da Vigília (Grau ${g}): ${D.credits[cKey]}</p>
+            <div class="panel-grid-2">
+              <div>
+                <h3>Armas</h3>
+                <div id="wWeapons">
+                  ${draft.weapons.map((w, i) => `
+                    <div class="weapon-row">
+                      <input class="deco-input input-sm" value="${w.name}" data-ww="${i}" data-f="name" placeholder="Arma" />
+                      <input class="deco-input input-sm" value="${w.dmg}" data-ww="${i}" data-f="dmg" placeholder="Dano" />
+                      <input class="deco-input input-sm" value="${w.crit}" data-ww="${i}" data-f="crit" placeholder="Crít." />
+                      <input class="deco-input input-sm" value="${w.range}" data-ww="${i}" data-f="range" placeholder="Alcance" />
+                      <button class="btn btn-danger btn-sm" data-dw="${i}">×</button>
+                    </div>
+                  `).join("")}
+                </div>
+                <button id="btnWAdd" class="btn btn-ghost btn-sm">+ Adicionar Arma</button>
+              </div>
+              <div>
+                <h3>Equipamento e Relíquias</h3>
+                <textarea id="wGear" class="deco-textarea" rows="8">${draft.gear}</textarea>
+              </div>
+            </div>
+          `;
+          document.querySelectorAll("[data-ww]").forEach((el) => {
+            el.oninput = () => { draft.weapons[Number(el.dataset.ww)][el.dataset.f] = el.value; };
+          });
+          document.querySelectorAll("[data-dw]").forEach((el) => {
+            el.onclick = () => { draft.weapons.splice(Number(el.dataset.dw), 1); render(); };
+          });
+          document.getElementById("btnWAdd").onclick = () => {
+            draft.weapons.push({ name: "Revólver .38", dmg: "2d6", crit: "20", range: "Médio" });
+            render();
+          };
+          document.getElementById("wGear").oninput = (e) => { draft.gear = e.target.value; };
+        }
+
+        if (step === 6) {
+          body.innerHTML = `
+            <h2>7. Juramento, Âncora, Token & Segredo</h2>
+            <div class="field"><label>Juramento no Seminário</label><input id="wOath" class="deco-input input-italic" value="${draft.oath}" placeholder="A frase que ele jurou..." /></div>
+            <div class="field"><label>Âncora</label><input id="wAnchor" class="deco-input" value="${draft.anchor}" placeholder="Pessoa, lugar ou objeto" /></div>
+            <div class="field">
+              <label>Token (URL ou Upload)</label>
+              <div style="display:flex; gap:0.5rem; align-items:center;">
+                <input id="wTokenUrl" class="deco-input" value="${draft.token && !draft.token.startsWith("data:") ? draft.token : ""}" placeholder="https://..." />
+                <label class="btn btn-ghost btn-sm">Upload<input id="wTokenFile" type="file" accept="image/*" hidden /></label>
+              </div>
+            </div>
+            <div class="field"><label class="secret-label">Só para o Mestre (Desejo Secreto e Pior Dia)</label><textarea id="wSecret" class="deco-textarea secret-box" rows="4">${draft.secret}</textarea></div>
+          `;
+          document.getElementById("wOath").oninput = (e) => { draft.oath = e.target.value; };
+          document.getElementById("wAnchor").oninput = (e) => { draft.anchor = e.target.value; };
+          document.getElementById("wTokenUrl").oninput = (e) => { draft.token = e.target.value.trim(); };
+          document.getElementById("wSecret").oninput = (e) => { draft.secret = e.target.value; };
+          document.getElementById("wTokenFile").onchange = (e) => {
+            const f = e.target.files[0];
+            if (!f) return;
+            const r = new FileReader();
+            r.onload = () => { draft.token = r.result; };
+            r.readAsDataURL(f);
+          };
+        }
+
+        if (step === 7) {
+          const d = calcDerived();
+          body.innerHTML = `
+            <h2>8. Revisão Final</h2>
+            <div class="master-stats" style="font-size:0.9rem; line-height:1.9;">
+              <strong>Nome:</strong> ${draft.name || "Sem Nome"} (${draft.player || "Jogador"})<br/>
+              <strong>Acesso:</strong> <code>${draft.playerUser || "—"}</code> / <code>${draft.playerPass || "—"}</code><br/>
+              <strong>Ofício & Grau:</strong> ${draft.oficio} · Grau ${draft.grau}<br/>
+              <strong>Status iniciais:</strong> Vida ${d.hpMax} · Fôlego ${d.stamMax} · Sanidade ${d.sanMax} · Defesa ${d.def}<br/>
+              <strong>Atributos:</strong> COR ${draft.attrs.COR} · REF ${draft.attrs.REF} · MEN ${draft.attrs.MEN} · PRE ${draft.attrs.PRE} · ALM ${draft.attrs.ALM}<br/>
+              <strong>Ritos marcados:</strong> ${draft.ritos.length} · <strong>Habilidades:</strong> ${draft.abilities.length}
+            </div>
+            <p class="muted" style="margin-top:1rem;">Ao finalizar, a ficha será salva no banco. Quando o jogador logar pela primeira vez, a animação de <strong>Revelar Exorcista</strong> vai tocar automaticamente.</p>
+          `;
+        }
+      }
+
+      document.getElementById("btnPrev").onclick = () => { if (step > 0) { step--; render(); } };
+      document.getElementById("btnNext").onclick = async () => {
+        if (step < stepNames.length - 1) {
+          step++;
+          render();
+          return;
+        }
+        const d = calcDerived();
+        const finalChar = {
+          ...draft,
+          name: draft.name.trim() || "Novo Exorcista",
+          hpCur: d.hpMax,
+          stamCur: d.stamMax,
+          sanCur: d.sanMax
+        };
+        const state = window.CORE.loadLocal();
+        state.chars.push(finalChar);
+        window.CORE.saveLocal(state.chars, state.campaigns);
+        if (window.CLOUD_DB?.enabled) await window.CLOUD_DB.saveChar(finalChar);
+        window.location.href = `campanha.html?id=${encodeURIComponent(campId)}`;
+      };
+
+      window.addEventListener("load", () => window.CORE.initCloud());
+      render();
+    })();
+  </script>
+</body>
+</html>

@@ -1,0 +1,198 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Início — O Oitavo Pecado</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@400;600;700;900&family=Cormorant+Garamond:ital,wght@0,400;0,600;1,400&family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div class="grain-overlay" aria-hidden="true"></div>
+  <div class="vignette-overlay" aria-hidden="true"></div>
+
+  <header class="topbar">
+    <div class="brand">
+      <div class="sigil-mark">✦</div>
+      <div>
+        <span class="brand-kicker">Vigília de São Cipriano · Nova York, 1929</span>
+        <h1>O Oitavo Pecado</h1>
+      </div>
+    </div>
+    <div class="topbar-actions">
+      <span id="roleBadge" class="role-badge"></span>
+      <span id="syncStatus" class="sync-badge offline"><span class="dot"></span> Local</span>
+      <button id="btnSettings" class="btn btn-ghost btn-sm master-only">Configurações</button>
+      <button id="btnLogout" class="btn btn-ghost btn-sm">Sair</button>
+    </div>
+  </header>
+
+  <main class="container">
+    <div class="page-head">
+      <div>
+        <span class="brand-kicker">Painel de Campanhas</span>
+        <h2 id="homeTitle">Suas Campanhas</h2>
+      </div>
+      <div class="master-only new-camp-inline">
+        <input id="newCampName" type="text" class="deco-input input-sm" placeholder="Nome da nova campanha..." />
+        <button id="btnNewCamp" class="btn btn-gold btn-sm">+ Nova Campanha</button>
+      </div>
+    </div>
+
+    <div id="campaignGrid" class="hub-grid"></div>
+  </main>
+
+  <!-- MODAL DE CONFIGURAÇÕES DO MESTRE -->
+  <div id="settingsModal" class="modal-backdrop" aria-hidden="true">
+    <div class="modal-card modal-sm">
+      <div class="modal-head">
+        <div>
+          <span class="brand-kicker">Administração</span>
+          <h2>Configurações da Vigília</h2>
+        </div>
+        <button id="btnCloseSettings" class="btn btn-ghost btn-sm">Fechar</button>
+      </div>
+
+      <div class="field">
+        <label for="newMasterPass">Nova senha do Mestre (salva neste navegador)</label>
+        <input id="newMasterPass" type="password" class="deco-input" placeholder="Digite a nova senha..." />
+      </div>
+      <button id="btnSavePass" class="btn btn-gold btn-sm" style="margin-top:0.5rem;">Atualizar Senha</button>
+      <p id="passFeedback" class="muted" style="margin-top:0.4rem;"></p>
+
+      <div class="master-actions" style="margin-top:1.4rem;">
+        <button id="btnExportJson" class="btn btn-ghost btn-sm">Exportar Backup JSON</button>
+        <label class="btn btn-ghost btn-sm">
+          Importar Backup JSON
+          <input id="importJsonInput" type="file" accept=".json" hidden />
+        </label>
+      </div>
+    </div>
+  </div>
+
+  <script type="module" src="supabase-config.js"></script>
+  <script src="core.js"></script>
+  <script>
+    (() => {
+      const session = window.CORE.requireAuth();
+      if (!session) return;
+
+      const isMaster = session.role === "master";
+      document.body.classList.toggle("is-player", !isMaster);
+      document.getElementById("roleBadge").textContent = isMaster ? "Mestre" : `Jogador · ${session.user}`;
+      document.getElementById("homeTitle").textContent = isMaster ? "Todas as Campanhas" : "Campanhas em que você participa";
+
+      let state = window.CORE.loadLocal();
+
+      function visibleCampaigns() {
+        if (isMaster) return state.campaigns;
+        const myCampIds = new Set(
+          state.chars
+            .filter((c) => (c.playerUser || "").trim().toLowerCase() === session.user)
+            .map((c) => c.campaignId)
+        );
+        return state.campaigns.filter((cp) => myCampIds.has(cp.id));
+      }
+
+      function render() {
+        const list = visibleCampaigns();
+        const grid = document.getElementById("campaignGrid");
+
+        if (!list.length) {
+          grid.innerHTML = `<div class="card"><p class="muted">Nenhuma campanha disponível para este usuário ainda.</p></div>`;
+          return;
+        }
+
+        grid.innerHTML = list.map((cp) => {
+          const charsInCamp = state.chars.filter((c) => c.campaignId === cp.id);
+          const myCharsCount = isMaster
+            ? charsInCamp.length
+            : charsInCamp.filter((c) => (c.playerUser || "").trim().toLowerCase() === session.user).length;
+
+          return `
+            <article class="card hub-card" onclick="window.location.href='campanha.html?id=${encodeURIComponent(cp.id)}'">
+              <span class="brand-kicker">Campanha</span>
+              <h3>${cp.name}</h3>
+              <p class="muted">${myCharsCount}${myCharsCount === 1 ? "exorcista" : "exorcistas"}</p>
+              <div class="hub-card-foot">
+                <span class="btn btn-gold btn-sm">Entrar na Sala →</span>
+              </div>
+            </article>
+          `;
+        }).join("");
+      }
+
+      document.getElementById("btnLogout").onclick = () => window.CORE.logout();
+
+      document.getElementById("btnNewCamp").onclick = async () => {
+        const input = document.getElementById("newCampName");
+        const name = input.value.trim();
+        if (!name) return;
+        const camp = { id: `camp-${window.CORE.uid().slice(0, 8)}`, name, description: "" };
+        state.campaigns.push(camp);
+        input.value = "";
+        window.CORE.saveLocal(state.chars, state.campaigns);
+        if (window.CLOUD_DB?.enabled) await window.CLOUD_DB.saveCampaign(camp);
+        render();
+      };
+
+      const modal = document.getElementById("settingsModal");
+      document.getElementById("btnSettings").onclick = () => modal.classList.add("open");
+      document.getElementById("btnCloseSettings").onclick = () => modal.classList.remove("open");
+
+      document.getElementById("btnSavePass").onclick = () => {
+        const val = document.getElementById("newMasterPass").value.trim();
+        if (!val) return;
+        window.CORE.setMasterPass(val);
+        document.getElementById("newMasterPass").value = "";
+        document.getElementById("passFeedback").textContent = "Senha atualizada neste navegador.";
+      };
+
+      document.getElementById("btnExportJson").onclick = () => {
+        const blob = new Blob([JSON.stringify(state, null, 2)], { type: "application/json" });
+        const a = document.createElement("a");
+        a.href = URL.createObjectURL(blob);
+        a.download = "o-oitavo-pecado-backup.json";
+        a.click();
+      };
+
+      document.getElementById("importJsonInput").onchange = async (e) => {
+        const f = e.target.files[0];
+        if (!f) return;
+        const text = await f.text();
+        try {
+          const parsed = JSON.parse(text);
+          if (parsed.campaigns) state.campaigns = parsed.campaigns;
+          if (parsed.chars) state.chars = parsed.chars;
+          window.CORE.saveLocal(state.chars, state.campaigns);
+          if (window.CLOUD_DB?.enabled) {
+            for (const cp of state.campaigns) await window.CLOUD_DB.saveCampaign(cp);
+            for (const ch of state.chars) await window.CLOUD_DB.saveChar(ch);
+          }
+          render();
+          modal.classList.remove("open");
+        } catch (_) {
+          alert("Arquivo JSON inválido.");
+        }
+      };
+
+      render();
+      window.addEventListener("load", async () => {
+        const ok = await window.CORE.initCloud((remote) => {
+          if (remote.chars) state.chars = remote.chars;
+          if (remote.campaigns?.length) state.campaigns = remote.campaigns;
+          render();
+        });
+        if (ok) {
+          const badge = document.getElementById("syncStatus");
+          badge.classList.remove("offline");
+          badge.classList.add("online");
+          badge.innerHTML = `<span class="dot"></span> Supabase Ao Vivo`;
+        }
+      });
+    })();
+  </script>
+</body>
+</html>

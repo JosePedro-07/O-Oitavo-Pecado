@@ -1,0 +1,487 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Ficha — O Oitavo Pecado</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@400;600;700;900&family=Cormorant+Garamond:ital,wght@0,400;0,600;1,400&family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div class="grain-overlay" aria-hidden="true"></div>
+  <div class="vignette-overlay" aria-hidden="true"></div>
+
+  <header class="topbar">
+    <div class="brand">
+      <div class="sigil-mark">✦</div>
+      <div>
+        <span id="brandCampaign" class="brand-kicker">Vigília de São Cipriano</span>
+        <h1>O Oitavo Pecado</h1>
+      </div>
+    </div>
+    <div class="topbar-actions">
+      <a id="btnBackCamp" href="home.html" class="btn btn-ghost btn-sm">← Campanha</a>
+      <span id="roleBadge" class="role-badge"></span>
+      <span id="syncStatus" class="sync-badge offline"><span class="dot"></span> Local</span>
+      <button id="btnToggleMute" class="btn btn-ghost btn-sm" title="Som">🔊</button>
+      <button id="btnReveal" class="btn btn-gold btn-sm">Revelar Exorcista</button>
+      <button id="btnDeleteChar" class="btn btn-danger btn-sm master-only">Excluir</button>
+    </div>
+  </header>
+
+  <main class="container">
+    <section class="card hero-grid">
+      <div class="token-column">
+        <div id="tokenFrame" class="token-frame">
+          <img id="tokenPreview" src="" alt="Token" />
+          <div class="token-placeholder"><span>SEM TOKEN</span><small>Envie uma imagem</small></div>
+        </div>
+        <label class="btn btn-ghost btn-sm upload-btn">
+          Carregar Token
+          <input id="tokenUpload" type="file" accept="image/*" hidden />
+        </label>
+        <input id="tokenUrl" type="url" class="deco-input input-sm" placeholder="...ou URL da imagem" />
+      </div>
+
+      <div class="identity-column">
+        <div class="identity-row">
+          <div class="field span-2"><label>Nome do Exorcista</label><input id="charName" class="deco-input input-title" /></div>
+          <div class="field"><label>Jogador</label><input id="charPlayer" class="deco-input" /></div>
+        </div>
+        <div class="identity-row">
+          <div class="field"><label>Ofício</label><select id="charOficio" class="deco-select"></select></div>
+          <div class="field"><label>Grau</label><input id="charGrau" type="number" min="0" max="8" class="deco-input" /></div>
+          <div class="field"><label>Idade (1929)</label><input id="charAge" type="number" class="deco-input" /></div>
+          <div class="field"><label>Origem</label><input id="charOrigin" class="deco-input" /></div>
+        </div>
+        <div class="identity-row">
+          <div class="field span-2"><label>Juramento</label><input id="charOath" class="deco-input input-italic" /></div>
+          <div class="field"><label>Âncora</label><input id="charAnchor" class="deco-input" /></div>
+        </div>
+
+        <div class="identity-row master-only master-access-bar">
+          <div class="field"><label>Login do Jogador</label><input id="charLoginUser" class="deco-input input-sm" /></div>
+          <div class="field"><label>Senha / PIN</label><input id="charLoginPass" class="deco-input input-sm" /></div>
+          <div class="field checkbox-inline span-2"><label><input id="charIntroSeen" type="checkbox" /> Apresentação já vista</label></div>
+        </div>
+
+        <div class="vitals-grid">
+          <div class="vital-box vital-hp">
+            <div class="vital-head"><span>VIDA</span><span class="vital-nums"><input id="hpCur" type="number" min="0" /> / <strong id="hpMax">20</strong></span></div>
+            <div class="bar-track"><div id="hpBar" class="bar-fill"></div></div>
+            <div class="vital-controls">
+              <button data-vital="hp" data-delta="-5">-5</button><button data-vital="hp" data-delta="-1">-1</button>
+              <button data-vital="hp" data-delta="1">+1</button><button data-vital="hp" data-delta="5">+5</button>
+            </div>
+          </div>
+          <div class="vital-box vital-stamina">
+            <div class="vital-head"><span>FÔLEGO</span><span class="vital-nums"><input id="stamCur" type="number" min="0" /> / <strong id="stamMax">5</strong></span></div>
+            <div class="bar-track"><div id="stamBar" class="bar-fill"></div></div>
+            <div class="vital-controls">
+              <button data-vital="stam" data-delta="-3">-3</button><button data-vital="stam" data-delta="-1">-1</button>
+              <button data-vital="stam" data-delta="1">+1</button><button data-vital="stam" data-delta="3">+3</button>
+            </div>
+          </div>
+          <div class="vital-box vital-san">
+            <div class="vital-head"><span>SANIDADE</span><span class="vital-nums"><input id="sanCur" type="number" min="0" /> / <strong id="sanMax">20</strong></span></div>
+            <div class="bar-track"><div id="sanBar" class="bar-fill"></div></div>
+            <div class="vital-controls">
+              <button data-vital="san" data-delta="-5">-5</button><button data-vital="san" data-delta="-1">-1</button>
+              <button data-vital="san" data-delta="1">+1</button><button data-vital="san" data-delta="-max">−Máx</button>
+            </div>
+          </div>
+          <div class="derived-box">
+            <div class="derived-stat"><span>DEFESA</span><strong id="defValue">11</strong></div>
+            <div class="derived-stat"><span>PROT.</span><input id="armorBonus" type="number" min="0" max="10" /></div>
+            <div class="derived-stat"><span>DESL.</span><strong>9m</strong></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <nav class="tabs">
+      <button class="tab active" data-tab="atributos">Atributos & Dados</button>
+      <button class="tab" data-tab="ressonancia">Ressonância</button>
+      <button class="tab" data-tab="ritos">Ritos & Ofício</button>
+      <button class="tab" data-tab="arsenal">Arsenal</button>
+      <button class="tab" data-tab="notas">Tormentos & Notas</button>
+    </nav>
+
+    <section id="tab-atributos" class="tab-panel active">
+      <div class="panel-grid-2">
+        <div class="card">
+          <div class="card-head"><h2>Atributos</h2><span class="muted">Role direto em cada atributo</span></div>
+          <div id="attributesGrid" class="attributes-grid"></div>
+          <div class="quick-dice">
+            <h3>Rolador Composto (Múltiplos Dados + Ficha)</h3>
+            <div class="combo-dice-row">
+              <label>d20 <input id="mixD20" type="number" min="0" max="10" value="1" /></label>
+              <label>d12 <input id="mixD12" type="number" min="0" max="10" value="0" /></label>
+              <label>d10 <input id="mixD10" type="number" min="0" max="10" value="0" /></label>
+              <label>d8 <input id="mixD8" type="number" min="0" max="10" value="0" /></label>
+              <label>d6 <input id="mixD6" type="number" min="0" max="10" value="0" /></label>
+              <label>d4 <input id="mixD4" type="number" min="0" max="10" value="0" /></label>
+              <label>d3 <input id="mixD3" type="number" min="0" max="10" value="0" /></label>
+            </div>
+            <div class="dice-controls">
+              <label>Somar da ficha
+                <select id="mixStat" class="deco-select">
+                  <option value="none">Nada</option>
+                  <option value="COR">Corpo</option><option value="REF">Reflexo</option>
+                  <option value="MEN">Mente</option><option value="PRE">Presença</option><option value="ALM">Alma</option>
+                  <option value="hpCur">Vida atual</option><option value="hpMax">Vida máx.</option>
+                  <option value="stamCur">Fôlego atual</option><option value="sanCur">Sanidade atual</option><option value="grau">Grau</option>
+                </select>
+              </label>
+              <label>Bônus <input id="mixBonus" type="number" value="0" /></label>
+              <button id="btnMixRoll" class="btn btn-gold">Rolar Soma</button>
+              <button id="btnRollInit" class="btn btn-ghost btn-sm">Iniciativa</button>
+            </div>
+          </div>
+        </div>
+        <div class="card">
+          <div class="card-head"><h2>Perícias (23)</h2></div>
+          <div id="skillsList" class="skills-list"></div>
+        </div>
+      </div>
+    </section>
+
+    <section id="tab-ressonancia" class="tab-panel">
+      <div class="card">
+        <div class="card-head"><h2>Ressonância dos Sete</h2></div>
+        <div id="resonanceGrid" class="resonance-grid"></div>
+      </div>
+    </section>
+
+    <section id="tab-ritos" class="tab-panel">
+      <div class="panel-grid-2">
+        <div class="card"><div class="card-head"><h2>Habilidades do Ofício</h2></div><div id="oficioAbilities" class="stack-list"></div></div>
+        <div class="card"><div class="card-head"><h2>Ritos da Vigília</h2></div><div id="ritosList" class="stack-list"></div></div>
+      </div>
+    </section>
+
+    <section id="tab-arsenal" class="tab-panel">
+      <div class="card">
+        <div class="card-head"><h2>Arsenal & Relíquias</h2><span id="creditLimits" class="muted"></span></div>
+        <div class="panel-grid-2">
+          <div><h3>Armas</h3><div id="weaponsList"></div><button id="btnAddWeapon" class="btn btn-ghost btn-sm">+ Adicionar Arma</button></div>
+          <div><h3>Equipamento</h3><textarea id="charGear" class="deco-textarea" rows="10"></textarea></div>
+        </div>
+      </div>
+    </section>
+
+    <section id="tab-notas" class="tab-panel">
+      <div class="panel-grid-2">
+        <div class="card">
+          <h2>Tormentos & Cicatrizes</h2>
+          <label class="field-label">Tormentos</label><textarea id="charTorments" class="deco-textarea" rows="4"></textarea>
+          <label class="field-label">Cicatrizes</label><textarea id="charScars" class="deco-textarea" rows="4"></textarea>
+        </div>
+        <div class="card">
+          <h2>Notas & Segredo</h2>
+          <label class="field-label">Notas e Pistas</label><textarea id="charNotes" class="deco-textarea" rows="4"></textarea>
+          <div class="master-only">
+            <label class="field-label secret-label">Só para o Mestre</label>
+            <textarea id="charSecret" class="deco-textarea secret-box" rows="4"></textarea>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <div id="diceToast" class="dice-toast" role="status">
+    <div class="dice-toast-head"><span id="diceTitle">Teste</span><button id="btnCloseToast">×</button></div>
+    <div class="dice-result-row"><div class="dice-icon">⬟</div><div id="diceTotal" class="dice-total">20</div></div>
+    <div id="diceBreakdown" class="dice-breakdown"></div>
+  </div>
+
+  <div id="revealModal" class="reveal-modal" aria-hidden="true">
+    <button id="btnCloseReveal" class="reveal-close">×</button>
+    <div class="reveal-lines"></div>
+    <div class="reveal-glow"></div>
+    <div class="reveal-content">
+      <p id="revealKicker" class="reveal-kicker">Vigília de São Cipriano</p>
+      <div class="reveal-token-wrap"><img id="revealToken" src="" alt="Token" /></div>
+      <h2 id="revealName"></h2>
+      <div id="revealMeta" class="reveal-meta"></div>
+      <blockquote id="revealOath"></blockquote>
+      <button id="btnStartSheet" class="btn btn-gold reveal-start-btn">Abrir Ficha</button>
+    </div>
+  </div>
+
+  <script src="data.js"></script>
+  <script src="audio.js"></script>
+  <script type="module" src="supabase-config.js"></script>
+  <script src="core.js"></script>
+  <script>
+    (() => {
+      const session = window.CORE.requireAuth();
+      if (!session) return;
+
+      const isMaster = session.role === "master";
+      document.body.classList.toggle("is-player", !isMaster);
+      document.getElementById("roleBadge").textContent = isMaster ? "Mestre" : `Jogador`;
+
+      const D = window.GAME_DATA;
+      const charId = window.CORE.param("id");
+      const $ = (id) => document.getElementById(id);
+
+      let state = window.CORE.loadLocal();
+      let toastTimer = null;
+
+      const getChar = () => state.chars.find((c) => c.id === charId);
+      const canAccess = (c) => c && (isMaster || (c.playerUser || "").trim().toLowerCase() === session.user);
+
+      function save(pushCloud = true) {
+        const c = getChar();
+        window.CORE.saveLocal(state.chars, state.campaigns);
+        if (pushCloud && window.CLOUD_DB?.enabled && c) window.CLOUD_DB.saveChar(c);
+      }
+
+      const rand = (s) => Math.floor(Math.random() * s) + 1;
+      function showToast({ title, total, breakdown, kind = "normal" }) {
+        const t = $("diceToast");
+        t.classList.remove("crit", "fail", "rolling");
+        void t.offsetWidth;
+        t.className = `dice-toast show rolling ${kind === "crit" ? "crit" : kind === "fail" ? "fail" : ""}`;
+        $("diceTitle").textContent = kind === "crit" ? `${title} · CRÍTICO!` : kind === "fail" ? `${title} · DESASTRE!` : title;
+        $("diceTotal").textContent = total;
+        $("diceBreakdown").textContent = breakdown;
+        window.SFX?.diceRoll(kind);
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => t.classList.remove("show"), 7000);
+      }
+
+      function rollAttr(diceCount, bonus, title) {
+        const count = Number(diceCount) || 0;
+        const rolls = count <= 0 ? [rand(20), rand(20)] : Array.from({ length: count }, () => rand(20));
+        const kept = count <= 0 ? Math.min(...rolls) : Math.max(...rolls);
+        const kind = kept === 20 ? "crit" : rolls.every((r) => r === 1) ? "fail" : "normal";
+        showToast({ title, total: kept + (Number(bonus) || 0), kind, breakdown: `d20: [${rolls.join(", ")}] · Usado: ${kept} ${bonus >= 0 ? "+" : ""}${bonus}` });
+      }
+
+      function calcDerived(c) {
+        const o = D.oficios[c.oficio] || D.oficios.Verbo;
+        const g = Math.max(0, Number(c.grau) || 0);
+        const hpMax = o.hpBase + (c.attrs.COR ?? 1) + Math.max(0, g - 1) * o.hpPerGrau;
+        const stamMax = o.stamBase + (c.attrs.ALM ?? 1) + Math.max(0, g - 1) * o.stamPerGrau;
+        const sanMax = Math.max(1, o.sanBase + (c.attrs.ALM ?? 1) * 3 - (c.sanLostMax || 0));
+        return { hpMax: g === 0 ? Math.ceil(hpMax / 2) : hpMax, stamMax, sanMax, def: 10 + (c.attrs.REF ?? 1) + (Number(c.armor) || 0) };
+      }
+
+      function openReveal(isFirst = false) {
+        const c = getChar();
+        if (!c) return;
+        $("revealKicker").textContent = isFirst ? "Bem-vindo à Vigília · Apresentação" : "Vigília de São Cipriano · Arquivo Confidencial";
+        $("revealToken").src = c.token || "";
+        $("revealName").textContent = c.name || "Exorcista";
+        $("revealMeta").textContent = `${c.oficio} · Grau ${c.grau} · ${c.origin || ""}`;
+        $("revealOath").textContent = c.oath ? `"${c.oath}"` : "";
+        $("revealModal").classList.add("open");
+        window.SFX?.reveal();
+        if (isFirst && !c.introSeen) { c.introSeen = true; save(); }
+      }
+
+      function render() {
+        const c = getChar();
+        if (!c || !canAccess(c)) {
+          window.location.href = "home.html";
+          return;
+        }
+        const camp = state.campaigns.find((x) => x.id === c.campaignId);
+        $("brandCampaign").textContent = camp?.name || "Vigília de São Cipriano";
+        $("btnBackCamp").href = `campanha.html?id=${encodeURIComponent(c.campaignId)}`;
+
+        if (!$("charOficio").options.length) {
+          $("charOficio").innerHTML = Object.keys(D.oficios).map((k) => `<option value="${k}">${k}</option>`).join("");
+        }
+
+        const d = calcDerived(c);
+        $("charName").value = c.name || "";
+        $("charPlayer").value = c.player || "";
+        $("charOficio").value = c.oficio;
+        $("charGrau").value = c.grau;
+        $("charAge").value = c.age || 24;
+        $("charOrigin").value = c.origin || "";
+        $("charOath").value = c.oath || "";
+        $("charAnchor").value = c.anchor || "";
+        $("charLoginUser").value = c.playerUser || "";
+        $("charLoginPass").value = c.playerPass || "";
+        $("charIntroSeen").checked = Boolean(c.introSeen);
+        $("tokenUrl").value = c.token && !c.token.startsWith("data:") ? c.token : "";
+
+        const frame = $("tokenFrame");
+        if (c.token) { $("tokenPreview").src = c.token; frame.classList.add("has-img"); }
+        else { frame.classList.remove("has-img"); }
+        frame.classList.toggle("critical", c.hpCur <= 0);
+        frame.classList.toggle("shaken", c.sanCur <= d.sanMax / 2);
+
+        $("hpCur").value = c.hpCur; $("hpMax").textContent = d.hpMax;
+        $("stamCur").value = c.stamCur; $("stamMax").textContent = d.stamMax;
+        $("sanCur").value = c.sanCur; $("sanMax").textContent = d.sanMax;
+        $("hpBar").style.width = `${Math.max(0, Math.min(100, (c.hpCur / d.hpMax) * 100))}%`;
+        $("stamBar").style.width = `${Math.max(0, Math.min(100, (c.stamCur / d.stamMax) * 100))}%`;
+        $("sanBar").style.width = `${Math.max(0, Math.min(100, (c.sanCur / d.sanMax) * 100))}%`;
+        $("defValue").textContent = d.def;
+        $("armorBonus").value = c.armor || 0;
+
+        $("attributesGrid").innerHTML = D.attributes.map((a) => `
+          <div class="attr-box">
+            <label>${a.label}</label>
+            <input type="number" min="0" max="5" value="${c.attrs[a.key] ?? 1}" data-attr="${a.key}" />
+            <small>${a.desc}</small>
+            <button class="attr-roll-btn" data-ra="${a.key}">🎲 ${c.attrs[a.key] ?? 1}d20</button>
+          </div>
+        `).join("");
+
+        $("skillsList").innerHTML = D.skills.map(([n, a]) => {
+          const v = c.skills[n] || 0;
+          return `<div class="skill-row"><div><span class="skill-name">${n}</span><span class="skill-attr">${a}</span></div><div class="skill-controls"><select data-sk="${n}"><option value="0" ${v===0?"selected":""}>+0</option><option value="5" ${v===5?"selected":""}>+5</option><option value="10" ${v===10?"selected":""}>+10</option><option value="15" ${v===15?"selected":""}>+15</option></select><button class="roll-btn" data-rsk="${n}" data-rsa="${a}">🎲</button></div></div>`;
+        }).join("");
+
+        $("resonanceGrid").innerHTML = D.sins.map((s) => {
+          const lvl = c.resonance?.[s.key] || 0;
+          const dots = [1,2,3,4,5].map((i) => `<button class="sin-dot ${i<=lvl?"filled":""}" data-sin="${s.key}" data-lvl="${i}"></button>`).join("");
+          return `<article class="sin-card ${lvl>=3?"active-major":lvl>=1?"active-minor":""}" style="--sin-color:${s.color}"><div class="sin-head"><h3>${s.name}</h3><div class="sin-dots">${dots}</div></div><div class="sin-power ${lvl>=1?"unlocked":""}"><strong>Poder Menor (1):</strong> ${s.p1}</div><div class="sin-power ${lvl>=3?"unlocked":""}"><strong>Poder Maior (3):</strong> ${s.p3}</div><div class="sin-power ${lvl>=3?"unlocked":""}"><strong>Compulsão (3+):</strong> ${s.comp}</div></article>`;
+        }).join("");
+
+        $("oficioAbilities").innerHTML = D.oficios[c.oficio].abilities.map((ab) => `
+          <label class="check-item"><input type="checkbox" data-ab="${ab.name}" ${(c.abilities||[]).includes(ab.name)?"checked":""} /><div><strong>${ab.name}</strong><small>${ab.desc}</small></div></label>
+        `).join("");
+
+        $("ritosList").innerHTML = D.ritos.map((r) => `
+          <label class="check-item"><input type="checkbox" data-ri="${r.name}" ${(c.ritos||[]).includes(r.name)?"checked":""} /><div><strong>${r.name}</strong><span class="circle-tag">${r.circle===0?"Especial":"C"+r.circle}</span><small>${r.cost} · ${r.desc}</small></div></label>
+        `).join("");
+
+        const g = Number(c.grau) || 1;
+        $("creditLimits").textContent = D.credits[g >= 7 ? 7 : g >= 5 ? 5 : g >= 3 ? 3 : 1];
+        $("weaponsList").innerHTML = (c.weapons || []).map((w, i) => `
+          <div class="weapon-row">
+            <input class="deco-input input-sm" value="${w.name}" data-w="${i}" data-wf="name" />
+            <input class="deco-input input-sm" value="${w.dmg}" data-w="${i}" data-wf="dmg" />
+            <input class="deco-input input-sm" value="${w.crit}" data-w="${i}" data-wf="crit" />
+            <input class="deco-input input-sm" value="${w.range}" data-w="${i}" data-wf="range" />
+            <button class="btn btn-danger btn-sm" data-dw="${i}">×</button>
+          </div>
+        `).join("");
+
+        $("charGear").value = c.gear || "";
+        $("charTorments").value = c.torments || "";
+        $("charScars").value = c.scars || "";
+        $("charNotes").value = c.notes || "";
+        $("charSecret").value = isMaster ? (c.secret || "") : "";
+
+        document.querySelectorAll("[data-attr]").forEach((el) => { el.onchange = () => { c.attrs[el.dataset.attr] = Math.max(0, Math.min(5, Number(el.value)||0)); save(); render(); }; });
+        document.querySelectorAll("[data-ra]").forEach((el) => { el.onclick = () => rollAttr(c.attrs[el.dataset.ra], 0, `Atributo: ${el.dataset.ra}`); });
+        document.querySelectorAll("[data-sk]").forEach((el) => { el.onchange = () => { c.skills[el.dataset.sk] = Number(el.value); save(); }; });
+        document.querySelectorAll("[data-rsk]").forEach((el) => { el.onclick = () => rollAttr(c.attrs[el.dataset.rsa], c.skills[el.dataset.rsk] || 0, el.dataset.rsk); });
+        document.querySelectorAll("[data-sin]").forEach((el) => { el.onclick = () => { const k = el.dataset.sin, l = Number(el.dataset.lvl); c.resonance[k] = c.resonance[k] === l ? l - 1 : l; save(); render(); }; });
+        document.querySelectorAll("[data-ab]").forEach((el) => { el.onchange = () => { const n = el.dataset.ab; c.abilities = el.checked ? [...new Set([...(c.abilities||[]), n])] : c.abilities.filter((x) => x !== n); save(); }; });
+        document.querySelectorAll("[data-ri]").forEach((el) => { el.onchange = () => { const n = el.dataset.ri; c.ritos = el.checked ? [...new Set([...(c.ritos||[]), n])] : c.ritos.filter((x) => x !== n); save(); }; });
+        document.querySelectorAll("[data-w]").forEach((el) => { el.oninput = () => { c.weapons[Number(el.dataset.w)][el.dataset.wf] = el.value; save(); }; });
+        document.querySelectorAll("[data-dw]").forEach((el) => { el.onclick = () => { c.weapons.splice(Number(el.dataset.dw), 1); save(); render(); }; });
+      }
+
+      const map = { charName:"name", charPlayer:"player", charOficio:"oficio", charGrau:"grau", charAge:"age", charOrigin:"origin", charOath:"oath", charAnchor:"anchor", charGear:"gear", charTorments:"torments", charScars:"scars", charNotes:"notes", charSecret:"secret", charLoginUser:"playerUser", charLoginPass:"playerPass" };
+      Object.entries(map).forEach(([id, k]) => {
+        $(id).addEventListener("input", () => {
+          const c = getChar();
+          if (k === "secret" && !isMaster) return;
+          c[k] = ["grau", "age"].includes(k) ? Number($(id).value) : $(id).value;
+          save();
+          if (["oficio", "grau"].includes(k)) render();
+        });
+      });
+
+      $("charIntroSeen").onchange = () => { getChar().introSeen = $("charIntroSeen").checked; save(); };
+      $("hpCur").oninput = () => { getChar().hpCur = Math.max(0, Number($("hpCur").value)); save(); render(); };
+      $("stamCur").oninput = () => { getChar().stamCur = Math.max(0, Number($("stamCur").value)); save(); render(); };
+      $("sanCur").oninput = () => { getChar().sanCur = Math.max(0, Number($("sanCur").value)); save(); render(); };
+      $("armorBonus").oninput = () => { getChar().armor = Math.max(0, Number($("armorBonus").value)); save(); render(); };
+
+      document.querySelectorAll("[data-vital]").forEach((b) => {
+        b.onclick = () => {
+          const c = getChar(), v = b.dataset.vital, dl = b.dataset.delta;
+          if (dl === "-max") c.sanLostMax = (c.sanLostMax || 0) + 1;
+          else if (v === "hp") c.hpCur = Math.max(0, c.hpCur + Number(dl));
+          else if (v === "stam") c.stamCur = Math.max(0, c.stamCur + Number(dl));
+          else if (v === "san") c.sanCur = Math.max(0, c.sanCur + Number(dl));
+          save(); render();
+        };
+      });
+
+      $("tokenUpload").onchange = (e) => {
+        const f = e.target.files[0]; if (!f) return;
+        const r = new FileReader();
+        r.onload = () => { getChar().token = r.result; save(); render(); };
+        r.readAsDataURL(f);
+      };
+      $("tokenUrl").onchange = () => { getChar().token = $("tokenUrl").value.trim(); save(); render(); };
+      $("btnAddWeapon").onclick = () => { getChar().weapons.push({ name: "Revólver .38", dmg: "2d6", crit: "20", range: "Médio" }); save(); render(); };
+
+      document.querySelectorAll(".tab").forEach((t) => {
+        t.onclick = () => {
+          document.querySelectorAll(".tab, .tab-panel").forEach((el) => el.classList.remove("active"));
+          t.classList.add("active"); $(`tab-${t.dataset.tab}`).classList.add("active");
+        };
+      });
+
+      $("btnMixRoll").onclick = () => {
+        const c = getChar(), d = calcDerived(c);
+        let total = 0, parts = [], hasCrit = false;
+        [20,12,10,8,6,4,3].forEach((s) => {
+          const q = Math.max(0, Number($(`mixD${s}`).value) || 0);
+          if (!q) return;
+          const rs = Array.from({ length: q }, () => rand(s));
+          if (s === 20 && rs.includes(20)) hasCrit = true;
+          total += rs.reduce((a, b) => a + b, 0);
+          parts.push(`${q}d${s}[${rs.join("+")}]`);
+        });
+        const sk = $("mixStat").value;
+        if (sk !== "none") {
+          const sm = { COR:c.attrs.COR, REF:c.attrs.REF, MEN:c.attrs.MEN, PRE:c.attrs.PRE, ALM:c.attrs.ALM, hpCur:c.hpCur, hpMax:d.hpMax, stamCur:c.stamCur, sanCur:c.sanCur, grau:c.grau };
+          const val = Number(sm[sk]) || 0; total += val; parts.push(`${sk}(${val})`);
+        }
+        const b = Number($("mixBonus").value) || 0;
+        if (b) { total += b; parts.push(`${b >= 0 ? "+" : ""}${b}`); }
+        if (parts.length) showToast({ title: "Rolagem Composta", total, kind: hasCrit ? "crit" : "normal", breakdown: parts.join(" + ") });
+      };
+      $("btnRollInit").onclick = () => rollAttr(getChar().attrs.REF, 0, "Iniciativa");
+      $("btnCloseToast").onclick = () => $("diceToast").classList.remove("show");
+
+      $("btnToggleMute").onclick = () => { window.SFX?.toggle(); $("btnToggleMute").textContent = window.SFX?.isMuted() ? "🔇" : "🔊"; };
+      $("btnReveal").onclick = () => openReveal(false);
+      $("btnCloseReveal").onclick = () => $("revealModal").classList.remove("open");
+      $("btnStartSheet").onclick = () => $("revealModal").classList.remove("open");
+
+      $("btnDeleteChar").onclick = async () => {
+        const c = getChar();
+        if (!c || !confirm(`Excluir a ficha de ${c.name}?`)) return;
+        state.chars = state.chars.filter((x) => x.id !== c.id);
+        window.CORE.saveLocal(state.chars, state.campaigns);
+        if (window.CLOUD_DB?.enabled) await window.CLOUD_DB.removeChar(c.id);
+        window.location.href = `campanha.html?id=${encodeURIComponent(c.campaignId)}`;
+      };
+
+      render();
+      const firstC = getChar();
+      if (!isMaster && firstC && !firstC.introSeen) openReveal(true);
+
+      window.addEventListener("load", async () => {
+        const ok = await window.CORE.initCloud((remote) => {
+          if (remote.chars) state.chars = remote.chars;
+          if (remote.campaigns?.length) state.campaigns = remote.campaigns;
+          render();
+        });
+        if (ok) {
+          const badge = $("syncStatus");
+          badge.classList.remove("offline"); badge.classList.add("online");
+          badge.innerHTML = `<span class="dot"></span> Supabase Ao Vivo`;
+        }
+      });
+    })();
+  </script>
+</body>
+</html>
