@@ -28,9 +28,7 @@
 
   <main class="container wizard-container">
     <div id="wizardSteps" class="wizard-steps"></div>
-
     <div id="wizardBody" class="card wizard-card"></div>
-
     <div class="wizard-nav">
       <button id="btnPrev" class="btn btn-ghost">← Anterior</button>
       <button id="btnNext" class="btn btn-gold">Próximo →</button>
@@ -51,9 +49,13 @@
       const D = window.GAME_DATA;
       const stepNames = [
         "Identidade", "Ofício", "Atributos", "Perícias",
-        "Habilidades & Ritos", "Arsenal", "Juramento & Segredo", "Resumo"
+        "Habilidades & Ritos", "Pecado de Fragilidade",
+        "Arsenal", "Juramento & Segredo", "Resumo"
       ];
       let step = 0;
+
+      const defaultWeapon = (D.arsenal || []).find((x) => x.id === "lamina-cipriano")
+        || { id: "lamina-cipriano", name: "Lâmina de São Cipriano", cat: "Sagrado", dmg: "1d6 + ALM", crit: "19", range: "Corpo a corpo", note: "Dano Consagrado." };
 
       const draft = {
         id: window.CORE.uid(),
@@ -70,8 +72,11 @@
         skills: { Visão: 5, Teologia: 5 },
         abilities: [],
         ritos: ["Exorcismo Maior"],
-        weapons: [{ name: "Lâmina de São Cipriano", dmg: "1d6 + ALM", crit: "19", range: "Corpo a corpo" }],
+        weakSin: "",
+        weapons: [{ ...defaultWeapon }],
         gear: "Cruz de oito pontas\n2 frascos de água benta\nSaco de sal grosso",
+        inventory: [],
+        documents: [],
         oath: "",
         anchor: "",
         token: "",
@@ -253,49 +258,80 @@
         }
 
         if (step === 5) {
-          const g = Number(draft.grau) || 1;
-          const cKey = g >= 7 ? 7 : g >= 5 ? 5 : g >= 3 ? 3 : 1;
           body.innerHTML = `
-            <h2>6. Arsenal & Relíquias</h2>
-            <p class="muted" style="margin-bottom:1rem;">Crédito da Vigília (Grau ${g}): ${D.credits[cKey]}</p>
-            <div class="panel-grid-2">
-              <div>
-                <h3>Armas</h3>
-                <div id="wWeapons">
-                  ${draft.weapons.map((w, i) => `
-                    <div class="weapon-row">
-                      <input class="deco-input input-sm" value="${w.name}" data-ww="${i}" data-f="name" placeholder="Arma" />
-                      <input class="deco-input input-sm" value="${w.dmg}" data-ww="${i}" data-f="dmg" placeholder="Dano" />
-                      <input class="deco-input input-sm" value="${w.crit}" data-ww="${i}" data-f="crit" placeholder="Crít." />
-                      <input class="deco-input input-sm" value="${w.range}" data-ww="${i}" data-f="range" placeholder="Alcance" />
-                      <button class="btn btn-danger btn-sm" data-dw="${i}">×</button>
-                    </div>
-                  `).join("")}
-                </div>
-                <button id="btnWAdd" class="btn btn-ghost btn-sm">+ Adicionar Arma</button>
-              </div>
-              <div>
-                <h3>Equipamento e Relíquias</h3>
-                <textarea id="wGear" class="deco-textarea" rows="8">${draft.gear}</textarea>
-              </div>
+            <h2>6. Pecado de Fragilidade (Ressonância Inicial 1)</h2>
+            <p class="muted" style="margin-bottom:1rem;">Escolha o pecado ao qual o exorcista é mais vulnerável. Ele começa com <strong>Ressonância 1</strong> nesse pecado e já desbloqueia o Poder Menor — mas fica mais sujeito à tentação e à Compulsão.</p>
+            <div class="oficio-grid">
+              ${D.sins.map((s) => `
+                <button class="oficio-card ${draft.weakSin === s.key ? "selected" : ""}" data-weak-sin="${s.key}" style="border-top:3px solid ${s.color};">
+                  <h3 style="color:${s.color};">${s.name}</h3>
+                  <p>${s.p1}</p>
+                  <small>Gatilho: ${s.comp}</small>
+                </button>
+              `).join("")}
             </div>
           `;
-          document.querySelectorAll("[data-ww]").forEach((el) => {
-            el.oninput = () => { draft.weapons[Number(el.dataset.ww)][el.dataset.f] = el.value; };
+          document.querySelectorAll("[data-weak-sin]").forEach((el) => {
+            el.onclick = () => {
+              const k = el.dataset.weakSin;
+              draft.weakSin = k;
+              draft.resonance = { gula: 0, luxuria: 0, ira: 0, inveja: 0, preguica: 0, avareza: 0, soberba: 0 };
+              draft.resonance[k] = 1;
+              render();
+            };
           });
+        }
+
+        if (step === 6) {
+          const g = Number(draft.grau) || 1;
+          const cKey = g >= 7 ? 7 : g >= 5 ? 5 : g >= 3 ? 3 : 1;
+          const groups = {};
+          (D.arsenal || []).forEach((item) => {
+            if (!groups[item.group]) groups[item.group] = [];
+            groups[item.group].push(item);
+          });
+          body.innerHTML = `
+            <h2>7. Arsenal & Relíquias</h2>
+            <p class="muted" style="margin-bottom:1rem;">Crédito da Vigília (Grau ${g}): ${D.credits[cKey]}</p>
+            <div class="arsenal-picker">
+              <select id="wArsenalSel" class="deco-select">
+                ${Object.entries(groups).map(([gName, items]) => `
+                  <optgroup label="${gName}">
+                    ${items.map((it) => `<option value="${it.id}">${it.name} (${it.cat}${it.dmg && it.dmg !== "—" ? ` · ${it.dmg}` : ""})</option>`).join("")}
+                  </optgroup>
+                `).join("")}
+              </select>
+              <button id="btnWAdd" class="btn btn-gold btn-sm">+ Adicionar do Arsenal</button>
+            </div>
+            <div>
+              ${draft.weapons.map((w, i) => `
+                <div class="weapon-card">
+                  <div>
+                    <strong>${w.name}</strong>
+                    <span class="circle-tag">${w.cat || "Arsenal"}</span>
+                    <div class="weapon-meta">Dano: ${w.dmg || "—"} · Crít.: ${w.crit || "—"} · Alcance: ${w.range || "—"}</div>
+                    ${w.note ? `<div class="weapon-note">${w.note}</div>` : ""}
+                  </div>
+                  <button class="btn btn-danger btn-sm" data-dw="${i}">×</button>
+                </div>
+              `).join("") || `<p class="muted">Nenhum item selecionado ainda.</p>`}
+            </div>
+            <label class="field-label" style="margin-top:0.9rem;">Anotações rápidas de equipamento</label>
+            <textarea id="wGear" class="deco-textarea" rows="4">${draft.gear}</textarea>
+          `;
           document.querySelectorAll("[data-dw]").forEach((el) => {
             el.onclick = () => { draft.weapons.splice(Number(el.dataset.dw), 1); render(); };
           });
           document.getElementById("btnWAdd").onclick = () => {
-            draft.weapons.push({ name: "Revólver .38", dmg: "2d6", crit: "20", range: "Médio" });
-            render();
+            const picked = (D.arsenal || []).find((x) => x.id === document.getElementById("wArsenalSel").value);
+            if (picked) { draft.weapons.push({ ...picked }); render(); }
           };
           document.getElementById("wGear").oninput = (e) => { draft.gear = e.target.value; };
         }
 
-        if (step === 6) {
+        if (step === 7) {
           body.innerHTML = `
-            <h2>7. Juramento, Âncora, Token & Segredo</h2>
+            <h2>8. Juramento, Âncora, Token & Segredo</h2>
             <div class="field"><label>Juramento no Seminário</label><input id="wOath" class="deco-input input-italic" value="${draft.oath}" placeholder="A frase que ele jurou..." /></div>
             <div class="field"><label>Âncora</label><input id="wAnchor" class="deco-input" value="${draft.anchor}" placeholder="Pessoa, lugar ou objeto" /></div>
             <div class="field">
@@ -320,17 +356,19 @@
           };
         }
 
-        if (step === 7) {
+        if (step === 8) {
           const d = calcDerived();
+          const sinObj = D.sins.find((s) => s.key === draft.weakSin);
           body.innerHTML = `
-            <h2>8. Revisão Final</h2>
+            <h2>9. Revisão Final</h2>
             <div class="master-stats" style="font-size:0.9rem; line-height:1.9;">
               <strong>Nome:</strong> ${draft.name || "Sem Nome"} (${draft.player || "Jogador"})<br/>
               <strong>Acesso:</strong> <code>${draft.playerUser || "—"}</code> / <code>${draft.playerPass || "—"}</code><br/>
               <strong>Ofício & Grau:</strong> ${draft.oficio} · Grau ${draft.grau}<br/>
+              <strong>Pecado de Fragilidade:</strong> ${sinObj ? `${sinObj.name} (Ressonância 1)` : "Nenhum selecionado"}<br/>
               <strong>Status iniciais:</strong> Vida ${d.hpMax} · Fôlego ${d.stamMax} · Sanidade ${d.sanMax} · Defesa ${d.def}<br/>
               <strong>Atributos:</strong> COR ${draft.attrs.COR} · REF ${draft.attrs.REF} · MEN ${draft.attrs.MEN} · PRE ${draft.attrs.PRE} · ALM ${draft.attrs.ALM}<br/>
-              <strong>Ritos marcados:</strong> ${draft.ritos.length} · <strong>Habilidades:</strong> ${draft.abilities.length}
+              <strong>Arsenal:</strong> ${draft.weapons.length} item(ns) · <strong>Ritos:</strong> ${draft.ritos.length} · <strong>Habilidades:</strong> ${draft.abilities.length}
             </div>
             <p class="muted" style="margin-top:1rem;">Ao finalizar, a ficha será salva no banco. Quando o jogador logar pela primeira vez, a animação de <strong>Revelar Exorcista</strong> vai tocar automaticamente.</p>
           `;

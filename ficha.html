@@ -106,6 +106,7 @@
       <button class="tab" data-tab="ressonancia">Ressonância</button>
       <button class="tab" data-tab="ritos">Ritos & Ofício</button>
       <button class="tab" data-tab="arsenal">Arsenal</button>
+      <button class="tab" data-tab="inventario">Inventário</button>
       <button class="tab" data-tab="notas">Tormentos & Notas</button>
     </nav>
 
@@ -164,10 +165,56 @@
 
     <section id="tab-arsenal" class="tab-panel">
       <div class="card">
-        <div class="card-head"><h2>Arsenal & Relíquias</h2><span id="creditLimits" class="muted"></span></div>
-        <div class="panel-grid-2">
-          <div><h3>Armas</h3><div id="weaponsList"></div><button id="btnAddWeapon" class="btn btn-ghost btn-sm">+ Adicionar Arma</button></div>
-          <div><h3>Equipamento</h3><textarea id="charGear" class="deco-textarea" rows="10"></textarea></div>
+        <div class="card-head">
+          <h2>Arsenal da Campanha</h2>
+          <span id="creditLimits" class="muted"></span>
+        </div>
+        <div class="arsenal-picker">
+          <select id="arsenalSelect" class="deco-select"></select>
+          <button id="btnAddWeapon" class="btn btn-gold btn-sm">+ Adicionar do Arsenal</button>
+        </div>
+        <div id="weaponsList"></div>
+      </div>
+    </section>
+
+    <section id="tab-inventario" class="tab-panel">
+      <div class="panel-grid-2">
+        <div class="card">
+          <div class="card-head">
+            <h2>Itens & Pertences</h2>
+            <span class="muted">Crie e controle tudo que coletar</span>
+          </div>
+          <div class="inv-form">
+            <input id="invName" class="deco-input input-sm" placeholder="Nome do item (ex.: Chave enferrujada)" />
+            <input id="invQty" type="number" min="1" value="1" class="deco-input input-sm" placeholder="Qtd." />
+            <input id="invCat" class="deco-input input-sm" placeholder="Tipo (ex.: Pista, Item)" />
+            <input id="invDesc" class="deco-input input-sm inv-form-full" placeholder="Descrição ou efeito (opcional)" />
+          </div>
+          <button id="btnAddInv" class="btn btn-gold btn-sm" style="margin-bottom:0.9rem;">+ Adicionar Item ao Inventário</button>
+          <div id="inventoryList" class="stack-list"></div>
+          <label class="field-label" style="margin-top:0.9rem;">Anotações rápidas de equipamento</label>
+          <textarea id="charGear" class="deco-textarea" rows="3"></textarea>
+        </div>
+
+        <div class="card">
+          <div class="card-head">
+            <h2>Documentos & Arquivos</h2>
+            <span class="muted">Apenas o Mestre pode adicionar</span>
+          </div>
+          <div class="master-only master-doc-form">
+            <input id="docTitle" class="deco-input input-sm" placeholder="Título do documento (ex.: Carta de São Cipriano)" />
+            <input id="docDesc" class="deco-input input-sm" placeholder="Resumo curto (opcional)" />
+            <input id="docUrl" type="url" class="deco-input input-sm" placeholder="Link do arquivo (PDF, Drive, imagem...)" />
+            <div style="display:flex; gap:0.5rem; align-items:center; flex-wrap:wrap;">
+              <label class="btn btn-ghost btn-sm">
+                Ou enviar arquivo (até 2 MB)
+                <input id="docFile" type="file" accept=".pdf,image/*,.txt,.doc,.docx" hidden />
+              </label>
+              <span id="docFileName" class="muted"></span>
+              <button id="btnAddDoc" class="btn btn-gold btn-sm" style="margin-left:auto;">+ Anexar Documento</button>
+            </div>
+          </div>
+          <div id="documentsList" class="stack-list"></div>
         </div>
       </div>
     </section>
@@ -222,7 +269,7 @@
 
       const isMaster = session.role === "master";
       document.body.classList.toggle("is-player", !isMaster);
-      document.getElementById("roleBadge").textContent = isMaster ? "Mestre" : `Jogador`;
+      document.getElementById("roleBadge").textContent = isMaster ? "Mestre" : "Jogador";
 
       const D = window.GAME_DATA;
       const charId = window.CORE.param("id");
@@ -230,6 +277,7 @@
 
       let state = window.CORE.loadLocal();
       let toastTimer = null;
+      let pendingDocData = null;
 
       const getChar = () => state.chars.find((c) => c.id === charId);
       const canAccess = (c) => c && (isMaster || (c.playerUser || "").trim().toLowerCase() === session.user);
@@ -284,6 +332,20 @@
         if (isFirst && !c.introSeen) { c.introSeen = true; save(); }
       }
 
+      function populateArsenalSelect() {
+        if ($("arsenalSelect").options.length) return;
+        const groups = {};
+        (D.arsenal || []).forEach((item) => {
+          if (!groups[item.group]) groups[item.group] = [];
+          groups[item.group].push(item);
+        });
+        $("arsenalSelect").innerHTML = Object.entries(groups).map(([gName, items]) => `
+          <optgroup label="${gName}">
+            ${items.map((it) => `<option value="${it.id}">${it.name} (${it.cat}${it.dmg && it.dmg !== "—" ? ` · ${it.dmg}` : ""})</option>`).join("")}
+          </optgroup>
+        `).join("");
+      }
+
       function render() {
         const c = getChar();
         if (!c || !canAccess(c)) {
@@ -297,6 +359,7 @@
         if (!$("charOficio").options.length) {
           $("charOficio").innerHTML = Object.keys(D.oficios).map((k) => `<option value="${k}">${k}</option>`).join("");
         }
+        populateArsenalSelect();
 
         const d = calcDerived(c);
         $("charName").value = c.name || "";
@@ -357,15 +420,49 @@
 
         const g = Number(c.grau) || 1;
         $("creditLimits").textContent = D.credits[g >= 7 ? 7 : g >= 5 ? 5 : g >= 3 ? 3 : 1];
-        $("weaponsList").innerHTML = (c.weapons || []).map((w, i) => `
-          <div class="weapon-row">
-            <input class="deco-input input-sm" value="${w.name}" data-w="${i}" data-wf="name" />
-            <input class="deco-input input-sm" value="${w.dmg}" data-w="${i}" data-wf="dmg" />
-            <input class="deco-input input-sm" value="${w.crit}" data-w="${i}" data-wf="crit" />
-            <input class="deco-input input-sm" value="${w.range}" data-w="${i}" data-wf="range" />
-            <button class="btn btn-danger btn-sm" data-dw="${i}">×</button>
+        c.weapons = c.weapons || [];
+        $("weaponsList").innerHTML = c.weapons.map((w, i) => `
+          <div class="weapon-card">
+            <div>
+              <strong>${w.name}</strong>
+              <span class="circle-tag">${w.cat || w.group || "Arsenal"}</span>
+              <div class="weapon-meta">Dano: ${w.dmg || "—"} · Crít.: ${w.crit || "—"} · Alcance: ${w.range || "—"}</div>
+              ${w.note ? `<div class="weapon-note">${w.note}</div>` : ""}
+            </div>
+            <button class="btn btn-danger btn-sm" data-dw="${i}" title="Remover">×</button>
           </div>
-        `).join("");
+        `).join("") || `<p class="muted">Nenhum item do arsenal equipado ainda. Selecione acima para adicionar.</p>`;
+
+        c.inventory = c.inventory || [];
+        $("inventoryList").innerHTML = c.inventory.map((it, i) => `
+          <div class="inv-item">
+            <div>
+              <strong>${it.name}</strong>
+              ${it.cat ? `<span class="circle-tag">${it.cat}</span>` : ""}
+              ${it.desc ? `<small>${it.desc}</small>` : ""}
+            </div>
+            <div class="inv-qty-controls">
+              <button class="btn btn-ghost btn-sm" data-inv-delta="${i}" data-d="-1">−</button>
+              <span class="inv-qty">${it.qty || 1}</span>
+              <button class="btn btn-ghost btn-sm" data-inv-delta="${i}" data-d="1">+</button>
+              <button class="btn btn-danger btn-sm" data-inv-del="${i}">×</button>
+            </div>
+          </div>
+        `).join("") || `<p class="muted">Inventário vazio. Adicione itens acima.</p>`;
+
+        c.documents = c.documents || [];
+        $("documentsList").innerHTML = c.documents.map((doc, i) => `
+          <div class="doc-card">
+            <div>
+              <strong>${doc.title}</strong>
+              <small>${doc.desc || doc.fileName || "Documento da campanha"}</small>
+            </div>
+            <div class="doc-actions">
+              <a class="btn btn-gold btn-sm" href="${doc.url}" target="_blank" rel="noopener" ${doc.url?.startsWith("data:") ? `download="${doc.fileName || doc.title}"` : ""}>Abrir</a>
+              ${isMaster ? `<button class="btn btn-danger btn-sm" data-doc-del="${i}" title="Remover">×</button>` : ""}
+            </div>
+          </div>
+        `).join("") || `<p class="muted">Nenhum documento entregue pelo Mestre ainda.</p>`;
 
         $("charGear").value = c.gear || "";
         $("charTorments").value = c.torments || "";
@@ -380,11 +477,35 @@
         document.querySelectorAll("[data-sin]").forEach((el) => { el.onclick = () => { const k = el.dataset.sin, l = Number(el.dataset.lvl); c.resonance[k] = c.resonance[k] === l ? l - 1 : l; save(); render(); }; });
         document.querySelectorAll("[data-ab]").forEach((el) => { el.onchange = () => { const n = el.dataset.ab; c.abilities = el.checked ? [...new Set([...(c.abilities||[]), n])] : c.abilities.filter((x) => x !== n); save(); }; });
         document.querySelectorAll("[data-ri]").forEach((el) => { el.onchange = () => { const n = el.dataset.ri; c.ritos = el.checked ? [...new Set([...(c.ritos||[]), n])] : c.ritos.filter((x) => x !== n); save(); }; });
-        document.querySelectorAll("[data-w]").forEach((el) => { el.oninput = () => { c.weapons[Number(el.dataset.w)][el.dataset.wf] = el.value; save(); }; });
         document.querySelectorAll("[data-dw]").forEach((el) => { el.onclick = () => { c.weapons.splice(Number(el.dataset.dw), 1); save(); render(); }; });
+
+        document.querySelectorAll("[data-inv-delta]").forEach((el) => {
+          el.onclick = () => {
+            const idx = Number(el.dataset.invDelta);
+            const next = (c.inventory[idx].qty || 1) + Number(el.dataset.d);
+            if (next <= 0) c.inventory.splice(idx, 1);
+            else c.inventory[idx].qty = next;
+            save(); render();
+          };
+        });
+        document.querySelectorAll("[data-inv-del]").forEach((el) => {
+          el.onclick = () => { c.inventory.splice(Number(el.dataset.invDel), 1); save(); render(); };
+        });
+        document.querySelectorAll("[data-doc-del]").forEach((el) => {
+          el.onclick = () => {
+            if (!isMaster) return;
+            c.documents.splice(Number(el.dataset.docDel), 1);
+            save(); render();
+          };
+        });
       }
 
-      const map = { charName:"name", charPlayer:"player", charOficio:"oficio", charGrau:"grau", charAge:"age", charOrigin:"origin", charOath:"oath", charAnchor:"anchor", charGear:"gear", charTorments:"torments", charScars:"scars", charNotes:"notes", charSecret:"secret", charLoginUser:"playerUser", charLoginPass:"playerPass" };
+      const map = {
+        charName:"name", charPlayer:"player", charOficio:"oficio", charGrau:"grau",
+        charAge:"age", charOrigin:"origin", charOath:"oath", charAnchor:"anchor",
+        charGear:"gear", charTorments:"torments", charScars:"scars", charNotes:"notes",
+        charSecret:"secret", charLoginUser:"playerUser", charLoginPass:"playerPass"
+      };
       Object.entries(map).forEach(([id, k]) => {
         $(id).addEventListener("input", () => {
           const c = getChar();
@@ -419,7 +540,72 @@
         r.readAsDataURL(f);
       };
       $("tokenUrl").onchange = () => { getChar().token = $("tokenUrl").value.trim(); save(); render(); };
-      $("btnAddWeapon").onclick = () => { getChar().weapons.push({ name: "Revólver .38", dmg: "2d6", crit: "20", range: "Médio" }); save(); render(); };
+
+      $("btnAddWeapon").onclick = () => {
+        const id = $("arsenalSelect").value;
+        const picked = (D.arsenal || []).find((x) => x.id === id);
+        if (!picked) return;
+        const c = getChar();
+        c.weapons = c.weapons || [];
+        c.weapons.push({ ...picked });
+        save(); render();
+      };
+
+      $("btnAddInv").onclick = () => {
+        const name = $("invName").value.trim();
+        if (!name) return $("invName").focus();
+        const c = getChar();
+        c.inventory = c.inventory || [];
+        c.inventory.push({
+          id: window.CORE.uid(),
+          name,
+          qty: Math.max(1, Number($("invQty").value) || 1),
+          cat: $("invCat").value.trim(),
+          desc: $("invDesc").value.trim()
+        });
+        $("invName").value = ""; $("invQty").value = "1"; $("invCat").value = ""; $("invDesc").value = "";
+        save(); render();
+      };
+
+      $("docFile").onchange = (e) => {
+        const f = e.target.files[0];
+        if (!f) { pendingDocData = null; $("docFileName").textContent = ""; return; }
+        if (f.size > 2 * 1024 * 1024) {
+          alert("Arquivo maior que 2 MB. Prefira subir no Google Drive/Dropbox e colar o link.");
+          e.target.value = "";
+          return;
+        }
+        const r = new FileReader();
+        r.onload = () => {
+          pendingDocData = { url: r.result, fileName: f.name };
+          $("docFileName").textContent = f.name;
+        };
+        r.readAsDataURL(f);
+      };
+
+      $("btnAddDoc").onclick = () => {
+        if (!isMaster) return;
+        const title = $("docTitle").value.trim();
+        const link = $("docUrl").value.trim();
+        const url = pendingDocData?.url || link;
+        if (!title || !url) {
+          alert("Preencha o título e informe um link ou envie um arquivo.");
+          return;
+        }
+        const c = getChar();
+        c.documents = c.documents || [];
+        c.documents.push({
+          id: window.CORE.uid(),
+          title,
+          desc: $("docDesc").value.trim(),
+          url,
+          fileName: pendingDocData?.fileName || ""
+        });
+        $("docTitle").value = ""; $("docDesc").value = ""; $("docUrl").value = "";
+        $("docFile").value = ""; $("docFileName").textContent = "";
+        pendingDocData = null;
+        save(); render();
+      };
 
       document.querySelectorAll(".tab").forEach((t) => {
         t.onclick = () => {

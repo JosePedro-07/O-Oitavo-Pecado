@@ -107,5 +107,40 @@ window.GAME_DATA = {
     3: "Comum: 4 · Restrito: 2 · Pesado: 1 · Sagrado: 2",
     5: "Comum: 5 · Restrito: 3 · Pesado: 1 · Sagrado: 3",
     7: "Comum: 5 · Restrito: 3 · Pesado: 2 · Sagrado: 4"
-  }
+  },
+
+  arsenal: [
+    // Armas Corpo a Corpo
+    { id: "soco", name: "Soco / Bastão / Cassetete", group: "Corpo a Corpo", cat: "Comum", dmg: "1d4 + COR", crit: "20", range: "Corpo a corpo", note: "Não letal opcional." },
+    { id: "faca", name: "Faca / Navalha", group: "Corpo a Corpo", cat: "Comum", dmg: "1d6 + COR", crit: "19", range: "Corpo a corpo", note: "Fácil de esconder." },
+    { id: "ferro-bento", name: "Pé-de-cabra / Barra de Ferro", group: "Corpo a Corpo", cat: "Comum", dmg: "1d8 + COR", crit: "20", range: "Corpo a corpo", note: "Útil para arrombar portas." },
+    { id: "lamina-cipriano", name: "Lâmina de São Cipriano", group: "Corpo a Corpo", cat: "Sagrado", dmg: "1d6 + ALM", crit: "19", range: "Corpo a corpo", note: "Dano Consagrado." },
+    { id: "espada-benta", name: "Bengala-Espada Benta", group: "Corpo a Corpo", cat: "Restrito", dmg: "1d8 + COR", crit: "19", range: "Corpo a corpo", note: "Discreta em ambientes sociais." },
+
+    // Armas de Fogo
+    { id: "revolver-32", name: "Revólver .32", group: "Armas de Fogo", cat: "Comum", dmg: "2d4", crit: "20", range: "Curto (9m)", note: "6 tiros · fácil de ocultar." },
+    { id: "revolver-38", name: "Revólver .38", group: "Armas de Fogo", cat: "Comum", dmg: "2d6", crit: "20", range: "Médio (18m)", note: "6 tiros · padrão da polícia." },
+    { id: "pistola-45", name: "Pistola .45 (Colt 1911)", group: "Armas de Fogo", cat: "Restrito", dmg: "2d8", crit: "19", range: "Médio (18m)", note: "7 tiros · alto poder de parada." },
+    { id: "espingarda", name: "Espingarda Cano Duplo (12)", group: "Armas de Fogo", cat: "Restrito", dmg: "3d6", crit: "20", range: "Curto (9m)", note: "2 tiros · +1d6 à queima-roupa." },
+    { id: "rifle", name: "Rifle de Caça", group: "Armas de Fogo", cat: "Restrito", dmg: "2d10", crit: "19", range: "Longo (36m)", note: "5 tiros · ideal para distância." },
+    { id: "thompson", name: "Submetralhadora Thompson", group: "Armas de Fogo", cat: "Pesado", dmg: "3d8", crit: "19", range: "Médio (18m)", note: "Rajada consome 5 balas." },
+
+    // Munições Especiais
+    { id: "mun-prata", name: "Munição de Prata (6 un.)", group: "Munições Especiais", cat: "Restrito", dmg: "Normal", crit: "—", range: "—", note: "Ignora resistência física de Crias." },
+    { id: "mun-sal", name: "Cartuchos de Sal Grosso (6 un.)", group: "Munições Especiais", cat: "Comum", dmg: "2d4", crit: "—", range: "Curto (9m)", note: "Afasta Tormentos e fere Crias leves." },
+    { id: "mun-consagrada", name: "Munição Consagrada (6 un.)", group: "Munições Especiais", cat: "Sagrado", dmg: "+1d6", crit: "—", range: "—", note: "Converte o disparo em dano Consagrado." },
+
+    // Proteções
+    { id: "casaco-couro", name: "Sobretudo Reforçado", group: "Proteções", cat: "Comum", dmg: "—", crit: "—", range: "—", note: "+1 Proteção (já incluso na Defesa se equipado)." },
+    { id: "colete-aco", name: "Colete de Placas de Aço", group: "Proteções", cat: "Restrito", dmg: "—", crit: "—", range: "—", note: "+2 Proteção · -1 em Furtividade." },
+    { id: "escapulario", name: "Escapulário de Ouro Velho", group: "Proteções", cat: "Sagrado", dmg: "—", crit: "—", range: "—", note: "+2 em Vontade contra efeitos de Pecados." },
+
+    // Relíquias & Utilitários
+    { id: "agua-benta", name: "Água Benta (frasco)", group: "Relíquias & Utilitários", cat: "Sagrado", dmg: "2d6", crit: "—", range: "Curto (6m)", note: "Dano Consagrado em arremesso." },
+    { id: "sal-grosso", name: "Saco de Sal Grosso", group: "Relíquias & Utilitários", cat: "Comum", dmg: "—", crit: "—", range: "—", note: "Usado em selos e linhas de proteção." },
+    { id: "cruz-oito", name: "Cruz de Oito Pontas", group: "Relíquias & Utilitários", cat: "Sagrado", dmg: "—", crit: "—", range: "—", note: "Foco ritual para Ritos da Vigília." },
+    { id: "kit-medico", name: "Kit Médico de 1929", group: "Relíquias & Utilitários", cat: "Comum", dmg: "—", crit: "—", range: "—", note: "Cura 1d8+2 HP (1x/cena por paciente)." },
+    { id: "lanterna-querosene", name: "Lanterna / Lampião de Querosene", group: "Relíquias & Utilitários", cat: "Comum", dmg: "—", crit: "—", range: "—", note: "Ilumina 9 m em ambientes escuros." },
+    { id: "reliquia-martir", name: "Relíquia de Mártir", group: "Relíquias & Utilitários", cat: "Sagrado", dmg: "—", crit: "—", range: "—", note: "1x/sessão: +5 em um teste de Fé ou Exorcismo." }
+  ]
 };
