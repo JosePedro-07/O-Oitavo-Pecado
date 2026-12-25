@@ -1,0 +1,496 @@
+/* ==================== BESTIÁRIO & FICHAS DE AMEAÇA ==================== */
+
+.bestiary-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 1rem;
+  padding: 0.9rem 1.1rem;
+  background: linear-gradient(180deg, rgba(22, 21, 28, 0.92), rgba(13, 13, 17, 0.96));
+  border: 1px solid var(--border);
+}
+
+.bestiary-search-group {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.55rem;
+  flex: 1;
+  min-width: 240px;
+}
+
+.bestiary-search-group .deco-input {
+  flex: 1;
+  min-width: 200px;
+}
+
+.bestiary-scale-box {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  font-size: 0.75rem;
+  color: var(--muted);
+  white-space: nowrap;
+}
+
+.bestiary-scale-box select {
+  width: auto;
+  min-width: 110px;
+}
+
+.scale-indicator {
+  font-family: var(--font-mono);
+  font-size: 0.7rem;
+  color: var(--gold-soft);
+  padding: 0.25rem 0.55rem;
+  border: 1px solid var(--border);
+  background: rgba(212, 175, 55, 0.08);
+  border-radius: 2px;
+}
+
+.filter-pills {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+  margin-bottom: 1.25rem;
+}
+
+.filter-pill {
+  cursor: pointer;
+  padding: 0.4rem 0.78rem;
+  font-family: var(--font-display);
+  font-size: 0.68rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  background: rgba(0, 0, 0, 0.35);
+  border: 1px solid var(--border);
+  color: var(--muted);
+  border-radius: 2px;
+  transition: all 0.2s ease;
+}
+
+.filter-pill:hover {
+  border-color: var(--pill-color, var(--gold));
+  color: var(--text);
+}
+
+.filter-pill.active {
+  background: color-mix(in srgb, var(--pill-color, var(--gold)) 18%, transparent);
+  border-color: var(--pill-color, var(--gold));
+  color: #fff;
+  box-shadow: 0 0 12px color-mix(in srgb, var(--pill-color, var(--gold)) 25%, transparent);
+}
+
+.bestiary-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(310px, 1fr));
+  gap: 1rem;
+}
+
+.threat-card {
+  display: flex;
+  flex-direction: column;
+  gap: 0.65rem;
+  background: linear-gradient(180deg, rgba(22, 21, 28, 0.94), rgba(11, 11, 15, 0.98));
+  border: 1px solid var(--border);
+  border-top: 3px solid var(--threat-color, var(--gold));
+  padding: 1.15rem;
+  transition: transform 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease;
+  position: relative;
+}
+
+.threat-card:hover {
+  transform: translateY(-2px);
+  border-color: var(--threat-color, var(--gold));
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.6), 0 0 16px color-mix(in srgb, var(--threat-color, var(--gold)) 18%, transparent);
+}
+
+.threat-card-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 0.5rem;
+}
+
+.threat-tier {
+  font-family: var(--font-mono);
+  font-size: 0.62rem;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  padding: 0.16rem 0.45rem;
+  border: 1px solid color-mix(in srgb, var(--threat-color, var(--gold)) 55%, transparent);
+  color: var(--threat-color, var(--gold-soft));
+  background: color-mix(in srgb, var(--threat-color, var(--gold)) 12%, transparent);
+  white-space: nowrap;
+}
+
+.threat-card h3 {
+  font-family: var(--font-display);
+  font-size: 1.15rem;
+  color: var(--gold-soft);
+  margin: 0;
+  line-height: 1.25;
+}
+
+.threat-vessel {
+  font-size: 0.72rem;
+  color: var(--muted);
+  font-style: italic;
+}
+
+.threat-stats-mini {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 0.35rem;
+  background: rgba(0, 0, 0, 0.36);
+  border: 1px solid rgba(255, 255, 255, 0.06);
+  padding: 0.5rem;
+  text-align: center;
+}
+
+.threat-stat-cell span {
+  display: block;
+  font-size: 0.56rem;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
+.threat-stat-cell strong {
+  font-family: var(--font-mono);
+  font-size: 0.85rem;
+  color: var(--text);
+}
+
+.threat-stat-cell strong.hp-val { color: #f08080; }
+.threat-stat-cell strong.def-val { color: var(--gold-soft); }
+.threat-stat-cell strong.rp-val { color: #a98be0; }
+
+.threat-desc {
+  font-size: 0.8rem;
+  color: var(--muted);
+  line-height: 1.48;
+  display: -webkit-box;
+  -webkit-line-clamp: 3;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.threat-card-actions {
+  margin-top: auto;
+  padding-top: 0.65rem;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+  border-top: 1px solid rgba(255, 255, 255, 0.06);
+}
+
+/* ==================== COMBAT TRACKER ==================== */
+.tracker-panel {
+  margin-bottom: 1.25rem;
+}
+
+.tracker-empty {
+  color: var(--muted);
+  font-size: 0.82rem;
+  text-align: center;
+  padding: 1rem;
+}
+
+.tracker-list {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(340px, 1fr));
+  gap: 0.75rem;
+}
+
+.tracker-item {
+  background: rgba(0, 0, 0, 0.42);
+  border: 1px solid var(--border);
+  border-left: 3px solid var(--threat-color, var(--gold));
+  padding: 0.8rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.tracker-item.down {
+  border-color: var(--crimson-bright);
+  background: rgba(70, 12, 14, 0.25);
+}
+
+.tracker-item-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.tracker-item-head strong {
+  font-family: var(--font-display);
+  font-size: 0.92rem;
+  color: var(--gold-soft);
+}
+
+.tracker-hp-row {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  flex-wrap: wrap;
+}
+
+.tracker-hp-row input[type="number"] {
+  width: 58px;
+  text-align: center;
+  background: rgba(0, 0, 0, 0.5);
+  border: 1px solid var(--border);
+  color: var(--text);
+  font-family: var(--font-mono);
+  font-size: 0.82rem;
+  padding: 0.24rem;
+}
+
+.tracker-dmg-bar {
+  display: flex;
+  align-items: center;
+  gap: 0.35rem;
+  flex-wrap: wrap;
+}
+
+.tracker-dmg-bar input[type="number"] {
+  width: 54px;
+  text-align: center;
+  background: rgba(0, 0, 0, 0.5);
+  border: 1px solid var(--border);
+  color: var(--text);
+  font-family: var(--font-mono);
+  font-size: 0.75rem;
+  padding: 0.22rem;
+}
+
+.exorcism-box {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  background: rgba(158, 42, 43, 0.22);
+  border: 1px solid rgba(224, 70, 70, 0.5);
+  padding: 0.4rem 0.6rem;
+  font-size: 0.72rem;
+  color: #ffb0b0;
+}
+
+/* ==================== FICHA INDIVIDUAL DE AMEAÇA ==================== */
+.threat-sheet-hero {
+  display: grid;
+  grid-template-columns: 1fr 280px;
+  gap: 1.4rem;
+  align-items: start;
+}
+
+.threat-sheet-title {
+  font-family: var(--font-display);
+  font-size: clamp(1.6rem, 3vw, 2.3rem);
+  color: var(--gold-soft);
+  line-height: 1.15;
+}
+
+.threat-sheet-meta {
+  font-family: var(--font-mono);
+  font-size: 0.74rem;
+  color: var(--muted);
+  margin: 0.35rem 0 0.8rem;
+}
+
+.threat-lore {
+  font-family: var(--font-serif);
+  font-size: 1.12rem;
+  line-height: 1.55;
+  color: var(--text);
+  opacity: 0.94;
+}
+
+.threat-stats-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 0.55rem;
+}
+
+.threat-stat-box {
+  background: rgba(0, 0, 0, 0.4);
+  border: 1px solid var(--border);
+  padding: 0.7rem;
+  text-align: center;
+}
+
+.threat-stat-box span {
+  display: block;
+  font-size: 0.6rem;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--muted);
+  margin-bottom: 0.2rem;
+}
+
+.threat-stat-box strong {
+  font-family: var(--font-display);
+  font-size: 1.25rem;
+  color: var(--gold-soft);
+}
+
+.threat-stat-box.span-2 {
+  grid-column: span 2;
+}
+
+.arc-weakness-banner {
+  margin-top: 0.9rem;
+  padding: 0.7rem 0.9rem;
+  border-left: 3px solid var(--threat-color, var(--gold));
+  background: rgba(212, 175, 55, 0.06);
+  font-size: 0.82rem;
+  line-height: 1.48;
+}
+
+.action-card {
+  background: rgba(0, 0, 0, 0.35);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  padding: 0.8rem 0.9rem;
+  margin-bottom: 0.55rem;
+}
+
+.action-card-head {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 0.5rem;
+  margin-bottom: 0.3rem;
+}
+
+.action-card strong {
+  color: var(--gold-soft);
+  font-size: 0.9rem;
+}
+
+.action-card p {
+  font-size: 0.82rem;
+  color: var(--muted);
+  line-height: 1.48;
+}
+
+.action-buttons {
+  display: flex;
+  gap: 0.35rem;
+  flex-wrap: wrap;
+}
+
+.weakness-card {
+  background: rgba(63, 156, 100, 0.08);
+  border: 1px solid rgba(63, 156, 100, 0.35);
+  padding: 0.75rem 0.9rem;
+  margin-bottom: 0.5rem;
+}
+
+.weakness-card strong { color: #8adba8; }
+.weakness-card p { font-size: 0.82rem; color: var(--text); margin-top: 0.2rem; line-height: 1.45; }
+
+.quote-box {
+  font-family: var(--font-serif);
+  font-style: italic;
+  font-size: 1.12rem;
+  color: var(--gold-soft);
+  border-left: 2px solid var(--threat-color, var(--gold));
+  padding: 0.5rem 0.9rem;
+  margin-bottom: 0.5rem;
+  background: rgba(0, 0, 0, 0.28);
+}
+
+.status-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+  margin-top: 0.5rem;
+}
+
+.status-chip {
+  cursor: pointer;
+  font-family: var(--font-mono);
+  font-size: 0.66rem;
+  padding: 0.24rem 0.55rem;
+  background: rgba(255, 255, 255, 0.04);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  color: var(--muted);
+  border-radius: 2px;
+}
+
+.status-chip.active {
+  background: rgba(158, 42, 43, 0.35);
+  border-color: var(--crimson-bright);
+  color: #ffb8b8;
+}
+
+.sub-tracker-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
+  gap: 0.6rem;
+  margin-top: 0.5rem;
+}
+
+.sub-tracker-card {
+  background: rgba(0, 0, 0, 0.38);
+  border: 1px solid var(--border);
+  padding: 0.65rem;
+  text-align: center;
+}
+
+.sub-tracker-card strong {
+  display: block;
+  font-family: var(--font-display);
+  font-size: 0.78rem;
+  color: var(--gold-soft);
+  margin-bottom: 0.25rem;
+}
+
+.sub-tracker-card small {
+  display: block;
+  font-size: 0.66rem;
+  color: var(--muted);
+  margin-bottom: 0.4rem;
+}
+
+/* ==================== TABELAS DE REFERÊNCIA ==================== */
+.ref-table-wrap {
+  overflow-x: auto;
+  margin-top: 0.6rem;
+}
+
+.ref-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.8rem;
+}
+
+.ref-table th, .ref-table td {
+  padding: 0.55rem 0.7rem;
+  border: 1px solid var(--border);
+  text-align: left;
+  vertical-align: top;
+}
+
+.ref-table th {
+  font-family: var(--font-display);
+  font-size: 0.68rem;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--gold-soft);
+  background: rgba(212, 175, 55, 0.08);
+}
+
+@media (max-width: 900px) {
+  .threat-sheet-hero {
+    grid-template-columns: 1fr;
+  }
+  .tracker-list {
+    grid-template-columns: 1fr;
+  }
+}

@@ -1,0 +1,431 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Ficha de Ameaça — O Oitavo Pecado</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@400;600;700;900&family=Cormorant+Garamond:ital,wght@0,400;0,600;1,400&family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="styles.css" />
+  <link rel="stylesheet" href="bestiario.css" />
+</head>
+<body>
+  <div class="grain-overlay" aria-hidden="true"></div>
+  <div class="vignette-overlay" aria-hidden="true"></div>
+
+  <header class="topbar">
+    <div class="brand">
+      <div class="sigil-mark">✦</div>
+      <div>
+        <span id="arcKicker" class="brand-kicker">Bestiário · Vigília de São Cipriano</span>
+        <h1 id="topTitle">Ficha de Ameaça</h1>
+      </div>
+    </div>
+    <div class="topbar-actions">
+      <a href="bestiario.html" class="btn btn-ghost btn-sm">← Bestiário</a>
+      <button id="btnAddToScene" class="btn btn-gold btn-sm">+ Adicionar à Cena</button>
+      <button id="btnToggleMute" class="btn btn-ghost btn-sm" title="Som">🔊</button>
+      <span class="role-badge">Mestre</span>
+    </div>
+  </header>
+
+  <main class="container" id="sheetContainer"></main>
+
+  <!-- TOAST DE DADOS -->
+  <div id="diceToast" class="dice-toast" role="status">
+    <div class="dice-toast-head"><span id="diceTitle">Teste</span><button id="btnCloseToast">×</button></div>
+    <div class="dice-result-row"><div class="dice-icon">⬟</div><div id="diceTotal" class="dice-total">20</div></div>
+    <div id="diceBreakdown" class="dice-breakdown"></div>
+  </div>
+
+  <script src="audio.js"></script>
+  <script src="core.js"></script>
+  <script src="bestiario-data.js"></script>
+  <script>
+    (() => {
+      const session = window.CORE.getSession();
+      if (session && session.role !== "master") {
+        window.location.href = "home.html";
+        return;
+      }
+
+      const B = window.BESTIARY_DATA;
+      const PARTY_KEY = "o_oitavo_pecado_grupo_size";
+      const COMBAT_KEY = "o_oitavo_pecado_combate_v1";
+      const STATE_PREFIX = "o_oitavo_pecado_ameaca_state_";
+      const STATUSES = ["Agarrado", "Atordoado", "Caído", "Cego", "Fascinado", "Lento", "Sangrando", "Enfraquecido", "Sem RP"];
+      const $ = (id) => document.getElementById(id);
+
+      const id = window.CORE.param("id");
+      const creature = B.creatures.find((c) => c.id === id);
+
+      if (!creature) {
+        $("sheetContainer").innerHTML = `<div class="card"><p class="muted">Ameaça não encontrada. <a href="bestiario.html" style="color:var(--gold-soft);">Voltar ao Bestiário</a></p></div>`;
+        return;
+      }
+
+      const partySize = Number(localStorage.getItem(PARTY_KEY) || 4);
+      const scaledHpMax = (creature.hp !== null && creature.scalable)
+        ? Math.max(1, Math.round(creature.hp * (1 + (partySize - 4) * 0.25)))
+        : creature.hp;
+
+      const stateKey = STATE_PREFIX + creature.id;
+      function loadState() {
+        try {
+          const saved = JSON.parse(localStorage.getItem(stateKey) || "null");
+          if (saved) return saved;
+        } catch (_) {}
+        const trackers = {};
+        (creature.trackers || []).forEach((t) => { trackers[t.id] = t.max; });
+        const clocks = {};
+        (creature.clocks || []).forEach((cl) => { clocks[cl.id] = 0; });
+        return {
+          hpCur: scaledHpMax,
+          exorcismRounds: 0,
+          statuses: [],
+          trackers,
+          clocks,
+          notes: ""
+        };
+      }
+      function saveState() {
+        localStorage.setItem(stateKey, JSON.stringify(st));
+      }
+      let st = loadState();
+      if (scaledHpMax !== null && st.hpCur === null) st.hpCur = scaledHpMax;
+
+      let toastTimer = null;
+      const rand = (s) => Math.floor(Math.random() * s) + 1;
+
+      function showToast({ title, total, breakdown, kind = "normal" }) {
+        const t = $("diceToast");
+        t.classList.remove("crit", "fail", "rolling");
+        void t.offsetWidth;
+        t.className = `dice-toast show rolling ${kind === "crit" ? "crit" : kind === "fail" ? "fail" : ""}`;
+        $("diceTitle").textContent = kind === "crit" ? `${title} · CRÍTICO!` : kind === "fail" ? `${title} · DESASTRE!` : title;
+        $("diceTotal").textContent = total;
+        $("diceBreakdown").textContent = breakdown;
+        window.SFX?.diceRoll(kind);
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => t.classList.remove("show"), 7000);
+      }
+
+      function rollD20KeepHighest(dice, bonus, title) {
+        const rolls = Array.from({ length: dice }, () => rand(20));
+        const kept = Math.max(...rolls);
+        const kind = kept === 20 ? "crit" : rolls.every((r) => r === 1) ? "fail" : "normal";
+        showToast({
+          title,
+          total: kept + bonus,
+          kind,
+          breakdown: `${dice}d20: [${rolls.join(", ")}] · Maior: ${kept} ${bonus >= 0 ? "+" : ""}${bonus}`
+        });
+      }
+
+      function rollDamageExpr(expr, title) {
+        const match = expr.trim().match(/^(\d+)d(\d+)(?:\s*\+\s*(\d+))?$/i);
+        if (!match) return;
+        const qty = Number(match[1]), sides = Number(match[2]), mod = Number(match[3] || 0);
+        const rolls = Array.from({ length: qty }, () => rand(sides));
+        const sum = rolls.reduce((a, b) => a + b, 0) + mod;
+        showToast({
+          title,
+          total: sum,
+          breakdown: `${qty}d${sides}[${rolls.join("+")}]${mod ? ` + ${mod}` : ""}`
+        });
+      }
+
+      document.title = `${creature.name} — Bestiário`;
+      $("arcKicker").textContent = `${creature.arcLabel} · ${creature.tier}`;
+      $("topTitle").textContent = creature.name;
+      if (scaledHpMax === null) $("btnAddToScene").style.display = "none";
+
+      function render() {
+        const hasHp = scaledHpMax !== null;
+        const hpPct = hasHp && scaledHpMax > 0 ? Math.max(0, Math.min(100, (st.hpCur / scaledHpMax) * 100)) : 0;
+        const rpEffective = st.statuses.includes("Sem RP") ? 0 : (creature.rp ?? 0);
+
+        $("sheetContainer").innerHTML = `
+          <section class="card" style="--threat-color:${creature.color}; border-top:3px solid ${creature.color}; margin-bottom:1.1rem;">
+            <div class="threat-sheet-hero">
+              <div>
+                <span class="threat-tier">${creature.tier}</span>
+                <h2 class="threat-sheet-title" style="margin-top:0.45rem;">${creature.name}</h2>
+                <div class="threat-sheet-meta">
+                  ${creature.vessel ? `VASO: ${creature.vessel} · ` : ""}${creature.period}
+                  ${creature.scalable && partySize !== 4 ? ` · Escala ativa: ${partySize} jogadores` : ""}
+                </div>
+                <p class="threat-lore">${creature.description}</p>
+                ${creature.arcWeakness ? `<div class="arc-weakness-banner">${creature.arcWeakness}</div>` : ""}
+              </div>
+
+              <div class="threat-stats-grid">
+                <div class="threat-stat-box"><span>PV</span><strong style="color:#f08080;">${hasHp ? scaledHpMax : "—"}</strong></div>
+                <div class="threat-stat-box"><span>Defesa</span><strong>${creature.def ?? "—"}</strong></div>
+                <div class="threat-stat-box"><span>RP</span><strong style="color:#a98be0;">${creature.rp ?? "—"}${st.statuses.includes("Sem RP") ? " (0)" : ""}</strong></div>
+                <div class="threat-stat-box"><span>Desloc.</span><strong style="font-size:0.95rem;">${creature.move}</strong></div>
+                <div class="threat-stat-box span-2"><span>Sanidade</span><strong style="font-size:1rem;">${creature.sanity}</strong></div>
+                ${creature.resistanceBonus ? `
+                  <div class="threat-stat-box span-2">
+                    <button class="btn btn-ghost btn-sm" id="btnResistRoll" style="width:100%;">🎲 Teste de Resistência (+${creature.resistanceBonus})</button>
+                  </div>
+                ` : ""}
+              </div>
+            </div>
+
+            ${hasHp ? `
+              <div style="margin-top:1.15rem; padding-top:1rem; border-top:1px solid var(--border);">
+                <div style="display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:0.75rem; margin-bottom:0.45rem;">
+                  <strong style="font-family:var(--font-display); font-size:0.82rem; letter-spacing:0.1em; color:var(--gold-soft);">VIDA EM COMBATE</strong>
+                  <div class="tracker-hp-row">
+                    <button class="btn btn-ghost btn-sm" data-hp="-10">-10</button>
+                    <button class="btn btn-ghost btn-sm" data-hp="-5">-5</button>
+                    <button class="btn btn-ghost btn-sm" data-hp="-1">-1</button>
+                    <input type="number" id="hpCurInput" value="${st.hpCur}" />
+                    <span class="muted">/ ${scaledHpMax}</span>
+                    <button class="btn btn-ghost btn-sm" data-hp="1">+1</button>
+                    <button class="btn btn-ghost btn-sm" data-hp="5">+5</button>
+                    <button class="btn btn-ghost btn-sm" data-hp="10">+10</button>
+                    <button class="btn btn-ghost btn-sm" id="btnResetHp" title="Restaurar Vida Máxima">Restaurar</button>
+                  </div>
+                </div>
+                <div class="bar-track" style="height:10px;"><div class="bar-fill" style="width:${hpPct}%; background:linear-gradient(90deg,#7e1f20,#d94141);"></div></div>
+
+                <div class="tracker-dmg-bar" style="margin-top:0.55rem;">
+                  <span class="muted" style="font-size:0.75rem;">Aplicar dano:</span>
+                  <input type="number" min="0" value="15" id="calcDmgVal" />
+                  <button class="btn btn-ghost btn-sm" id="btnApplyCommon">Comum (RP ${rpEffective})</button>
+                  <button class="btn btn-gold btn-sm" id="btnApplyCons">Consagrado (ignora RP)</button>
+                </div>
+
+                ${st.hpCur <= 0 && creature.tierKey === "pecado" ? `
+                  <div class="exorcism-box" style="margin-top:0.7rem;">
+                    <span><strong>Pecado Enfraquecido!</strong> Exorcismo Maior — Rodada ${st.exorcismRounds}/3</span>
+                    <div style="display:flex; gap:0.35rem;">
+                      <button class="btn btn-ghost btn-sm" id="btnExNext">+1 Rodada</button>
+                      <button class="btn btn-gold btn-sm" id="btnExRevive">Levantar com ${Math.ceil(scaledHpMax / 2)} PV</button>
+                    </div>
+                  </div>
+                ` : ""}
+
+                <div class="status-chips">
+                  ${STATUSES.map((s) => `
+                    <button class="status-chip ${st.statuses.includes(s) ? "active" : ""}" data-status="${s}">${s}</button>
+                  `).join("")}
+                </div>
+              </div>
+            ` : ""}
+          </section>
+
+          <div class="panel-grid-2">
+            <section class="card" style="--threat-color:${creature.color}">
+              <div class="card-head"><h2>Ataques</h2></div>
+              ${creature.attacks.length ? creature.attacks.map((a, idx) => `
+                <div class="action-card">
+                  <div class="action-card-head">
+                    <strong>${a.name}${a.dice ? ` (${a.dice}d20+${a.bonus})` : ""}</strong>
+                    <div class="action-buttons">
+                      ${a.dice ? `<button class="btn btn-gold btn-sm" data-ratk="${idx}">🎲 Acerto</button>` : ""}
+                      ${/^\d+d\d+/i.test(a.dmg) ? `<button class="btn btn-ghost btn-sm" data-rdmg="${idx}">🎲 Dano ${a.dmg}</button>` : ""}
+                    </div>
+                  </div>
+                  <p>${a.dmg && a.dmg !== "—" && !/^\d+d\d+/i.test(a.dmg) ? `<strong>Dano:</strong> ${a.dmg} · ` : ""}${a.note || ""}</p>
+                </div>
+              `).join("") : `<p class="muted">Esta ameaça não possui ataques diretos.</p>`}
+
+              <div class="card-head" style="margin-top:1.1rem;"><h2>Habilidades & Especiais</h2></div>
+              ${creature.abilities.length ? creature.abilities.map((ab) => `
+                <div class="action-card">
+                  <strong>${ab.name}</strong>
+                  <p>${ab.text}</p>
+                </div>
+              `).join("") : `<p class="muted">Nenhuma habilidade adicional.</p>`}
+            </section>
+
+            <section class="card" style="--threat-color:${creature.color}">
+              <div class="card-head"><h2>Fraquezas</h2></div>
+              ${creature.weaknesses.length ? creature.weaknesses.map((w) => `
+                <div class="weakness-card">
+                  <strong>${w.name}</strong>
+                  <p>${w.text}</p>
+                </div>
+              `).join("") : `<p class="muted">Sem fraqueza específica listada além da regra geral do arco.</p>`}
+
+              ${(creature.trackers || []).length ? `
+                <div class="card-head" style="margin-top:1.1rem;"><h2>Partes / Alvos Secundários</h2></div>
+                <div class="sub-tracker-grid">
+                  ${creature.trackers.map((t) => `
+                    <div class="sub-tracker-card">
+                      <strong>${t.label}</strong>
+                      <small>Defesa ${t.def} · PV ${st.trackers[t.id] ?? t.max}/${t.max}</small>
+                      <div style="display:flex; justify-content:center; gap:0.25rem;">
+                        <button class="btn btn-ghost btn-sm" data-sub="${t.id}" data-d="-5">-5</button>
+                        <button class="btn btn-ghost btn-sm" data-sub="${t.id}" data-d="-1">-1</button>
+                        <button class="btn btn-ghost btn-sm" data-sub="${t.id}" data-d="1">+1</button>
+                      </div>
+                    </div>
+                  `).join("")}
+                </div>
+              ` : ""}
+
+              ${(creature.clocks || []).length ? `
+                <div class="card-head" style="margin-top:1.1rem;"><h2>Relógios & Contadores</h2></div>
+                ${creature.clocks.map((cl) => `
+                  <div class="action-card">
+                    <div class="action-card-head">
+                      <strong>${cl.label}: ${st.clocks[cl.id] ?? 0} / ${cl.max}</strong>
+                      <div class="action-buttons">
+                        <button class="btn btn-ghost btn-sm" data-clk="${cl.id}" data-d="-1">−</button>
+                        <button class="btn btn-gold btn-sm" data-clk="${cl.id}" data-d="1">+</button>
+                      </div>
+                    </div>
+                    <p>${cl.desc}</p>
+                  </div>
+                `).join("")}
+              ` : ""}
+
+              ${creature.quotes.length ? `
+                <div class="card-head" style="margin-top:1.1rem;"><h2>Falas & Interpretação</h2></div>
+                ${creature.quotes.map((q) => `<div class="quote-box">${q}</div>`).join("")}
+              ` : ""}
+
+              <label class="field-label" style="margin-top:1rem;">Anotações do Mestre para esta ficha</label>
+              <textarea id="gmNotes" class="deco-textarea" rows="3" placeholder="Ex.: status da luta, pistas entregues, local...">${st.notes || ""}</textarea>
+            </section>
+          </div>
+        `;
+
+        // Bindings
+        if ($("btnResistRoll")) {
+          $("btnResistRoll").onclick = () => rollD20KeepHighest(1, creature.resistanceBonus, `${creature.name} — Resistência`);
+        }
+
+        document.querySelectorAll("[data-ratk]").forEach((b) => {
+          b.onclick = () => {
+            const a = creature.attacks[Number(b.dataset.ratk)];
+            rollD20KeepHighest(a.dice, a.bonus, `${creature.name} — ${a.name}`);
+          };
+        });
+        document.querySelectorAll("[data-rdmg]").forEach((b) => {
+          b.onclick = () => {
+            const a = creature.attacks[Number(b.dataset.rdmg)];
+            rollDamageExpr(a.dmg, `${creature.name} — Dano (${a.name})`);
+          };
+        });
+
+        document.querySelectorAll("[data-hp]").forEach((b) => {
+          b.onclick = () => {
+            st.hpCur = Math.max(0, st.hpCur + Number(b.dataset.hp));
+            saveState(); render();
+          };
+        });
+        if ($("hpCurInput")) {
+          $("hpCurInput").onchange = () => {
+            st.hpCur = Math.max(0, Number($("hpCurInput").value) || 0);
+            saveState(); render();
+          };
+        }
+        if ($("btnResetHp")) {
+          $("btnResetHp").onclick = () => {
+            st.hpCur = scaledHpMax;
+            st.exorcismRounds = 0;
+            saveState(); render();
+          };
+        }
+        if ($("btnApplyCommon")) {
+          $("btnApplyCommon").onclick = () => {
+            const raw = Math.max(0, Number($("calcDmgVal").value) || 0);
+            const dealt = Math.max(0, raw - rpEffective);
+            st.hpCur = Math.max(0, st.hpCur - dealt);
+            saveState(); render();
+            showToast({ title: "Dano Comum", total: `-${dealt}`, breakdown: `${raw} - RP ${rpEffective} = ${dealt}` });
+          };
+        }
+        if ($("btnApplyCons")) {
+          $("btnApplyCons").onclick = () => {
+            const raw = Math.max(0, Number($("calcDmgVal").value) || 0);
+            st.hpCur = Math.max(0, st.hpCur - raw);
+            saveState(); render();
+            showToast({ title: "Dano Consagrado", total: `-${raw}`, breakdown: `Ignorou RP (${creature.rp})` });
+          };
+        }
+        if ($("btnExNext")) {
+          $("btnExNext").onclick = () => {
+            st.exorcismRounds = Math.min(3, st.exorcismRounds + 1);
+            if (st.exorcismRounds >= 3) {
+              st.hpCur = Math.ceil(scaledHpMax / 2);
+              st.exorcismRounds = 0;
+            }
+            saveState(); render();
+          };
+        }
+        if ($("btnExRevive")) {
+          $("btnExRevive").onclick = () => {
+            st.hpCur = Math.ceil(scaledHpMax / 2);
+            st.exorcismRounds = 0;
+            saveState(); render();
+          };
+        }
+
+        document.querySelectorAll("[data-status]").forEach((b) => {
+          b.onclick = () => {
+            const s = b.dataset.status;
+            st.statuses = st.statuses.includes(s) ? st.statuses.filter((x) => x !== s) : [...st.statuses, s];
+            saveState(); render();
+          };
+        });
+        document.querySelectorAll("[data-sub]").forEach((b) => {
+          b.onclick = () => {
+            const tid = b.dataset.sub;
+            const max = (creature.trackers.find((t) => t.id === tid) || {}).max || 15;
+            st.trackers[tid] = Math.max(0, Math.min(max, (st.trackers[tid] ?? max) + Number(b.dataset.d)));
+            saveState(); render();
+          };
+        });
+        document.querySelectorAll("[data-clk]").forEach((b) => {
+          b.onclick = () => {
+            const cid = b.dataset.clk;
+            const max = (creature.clocks.find((c) => c.id === cid) || {}).max || 15;
+            st.clocks[cid] = Math.max(0, Math.min(max, (st.clocks[cid] ?? 0) + Number(b.dataset.d)));
+            saveState(); render();
+          };
+        });
+
+        $("gmNotes").oninput = () => {
+          st.notes = $("gmNotes").value;
+          saveState();
+        };
+      }
+
+      $("btnAddToScene").onclick = () => {
+        if (scaledHpMax === null) return;
+        let combat = [];
+        try { combat = JSON.parse(localStorage.getItem(COMBAT_KEY) || "[]"); } catch (_) {}
+        const count = combat.filter((i) => i.creatureId === creature.id).length + 1;
+        combat.push({
+          uid: window.CORE.uid(),
+          creatureId: creature.id,
+          label: count > 1 ? `${creature.name} #${count}` : creature.name,
+          hpCur: scaledHpMax,
+          hpMax: scaledHpMax,
+          rp: creature.rp || 0,
+          color: creature.color,
+          tierKey: creature.tierKey,
+          exorcismRounds: 0
+        });
+        localStorage.setItem(COMBAT_KEY, JSON.stringify(combat));
+        showToast({ title: "Adicionado à Cena", total: "✓", breakdown: `${creature.name} entrou no Combate em Cena` });
+      };
+
+      $("btnCloseToast").onclick = () => $("diceToast").classList.remove("show");
+      $("btnToggleMute").onclick = () => {
+        window.SFX?.toggle();
+        $("btnToggleMute").textContent = window.SFX?.isMuted() ? "🔇" : "🔊";
+      };
+
+      render();
+    })();
+  </script>
+</body>
+</html>
